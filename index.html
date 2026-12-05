@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<!--
+  深圳薪酬规划计算器 V1.9
+  Copyright (C) 2026 Andrew (GitHub: @AndrewTheT, 小红书: @LongView)
+  SPDX-License-Identifier: AGPL-3.0-or-later
+
+  This program is free software: you can redistribute it and/or modify it
+  under the terms of the GNU Affero General Public License as published by
+  the Free Software Foundation, either version 3 of the License, or (at
+  your option) any later version.
+
+  This program is distributed in the hope that it will be useful, but
+  WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License <https://www.gnu.org/licenses/> for
+  more details.
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>深圳薪酬规划计算器 V1.9</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f7fa; color: #1a1a2e; padding: 20px; line-height: 1.6; }
+  .container { max-width: 1200px; margin: 0 auto; }
+  h1 { font-size: 22px; margin-bottom: 6px; }
+  .subtitle { font-size: 13px; color: #666; margin-bottom: 20px; }
+  .card { background: #fff; border-radius: 10px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .card h2 { font-size: 16px; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+  .card h2 .badge { font-size: 11px; font-weight: 400; color: #888; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; position: relative; }
+  .field label { font-size: 12px; color: #555; font-weight: 500; }
+  .field input, .field select { padding: 8px 10px; border: 1px solid #d0d5dd; border-radius: 6px; font-size: 14px; width: 100%; background: #fff; }
+  .field input:focus, .field select:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.15); }
+  
+  /* 通用只读控制 */
+  .field input:read-only, .field input:disabled { background: #f1f5f9 !important; color: #64748b !important; cursor: not-allowed !important; }
+  
+  .field .hint { font-size: 11px; color: #999; }
+  .field.error-border input, .field.error-border select { border-color: #ef4444 !important; background-color: #fef2f2 !important; }
+  .error-text { color: #ef4444; font-size: 11px; font-weight: 600; margin-top: 2px; display: none; }
+  .error-text.show { display: block; }
+  
+  .checkbox-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 8px 0; }
+  .checkbox-row label { font-size: 13px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .checkbox-row input[type=checkbox] { width: 16px; height: 16px; accent-color: #3b82f6; }
+  
+  .btn { padding: 10px 24px; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; font-weight: 500; transition: all 0.2s; }
+  .btn-primary { background: #3b82f6; color: #fff; }
+  .btn-primary:hover { background: #2563eb; }
+  .btn-outline { background: #fff; color: #3b82f6; border: 1px solid #3b82f6; }
+  .btn-outline:hover { background: #eff6ff; }
+  .btn-row { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+  
+  .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #e5e7eb; }
+  .tab-btn { padding: 10px 20px; background: none; border: none; font-size: 15px; font-weight: 600; color: #64748b; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
+  .tab-btn:hover { color: #3b82f6; }
+  .tab-btn.active { color: #3b82f6; border-bottom-color: #3b82f6; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .result-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+  .result-table th, .result-table td { padding: 8px 10px; border-bottom: 1px solid #f0f0f0; }
+  .result-table th { font-weight: 600; color: #444; background: #fafafa; font-size: 12px; text-align: left; }
+  .result-table th.num-col, .result-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .result-table tr.total { font-weight: 600; background: #f8fafc; }
+  .result-table .highlight { color: #2563eb; font-weight: 700; font-size: 14px; }
+  .tax-bonus { color: #ea580c; font-weight: 600; }
+  
+  .detail-toggle { display: inline-block; font-size: 12px; color: #3b82f6; cursor: pointer; padding: 4px 0; margin-top: 4px; user-select: none; }
+  .detail-toggle:hover { color: #2563eb; }
+  .detail-panel { background: #f8fafc; border-radius: 6px; padding: 10px; margin-top: 6px; display: none; border: 1px solid #e2e8f0; overflow-x: auto; }
+  .detail-panel.show { display: block; }
+  .detail-table { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 900px; }
+  .detail-table th, .detail-table td { padding: 4px 6px; text-align: right; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+  .detail-table th:first-child, .detail-table td:first-child { text-align: left; }
+  .detail-table th { color: #64748b; font-weight: normal; }
+  
+  .rate-3 { background: #dcfce7; color: #166534; }
+  .rate-10 { background: #dbeafe; color: #1e40af; }
+  .rate-20 { background: #fee2e2; color: #991b1b; }
+  .rate-label { padding: 1px 6px; border-radius: 4px; font-weight: 600; }
+
+  .error-box { background: #fef2f2; border: 1px solid #fecaca; color: #ef4444; padding: 12px; border-radius: 6px; margin-bottom: 14px; font-size: 13px; font-weight: 600; display: none; }
+  .error-box.show { display: block; }
+
+  details { margin-top: 12px; }
+  details summary { cursor: pointer; font-size: 13px; color: #3b82f6; font-weight: 500; user-select: none; padding: 6px 0; }
+  details summary:hover { color: #2563eb; }
+  .param-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-top: 12px; }
+  .param-grid .field label { font-size: 11px; }
+  .param-grid .field input { font-size: 13px; padding: 6px 8px; }
+  .note { font-size: 11px; color: #999; margin-top: 10px; }
+  .hidden { display: none !important; }
+  
+  .disclaimer { font-size: 11px; color: #888; background: #f8fafc; padding: 12px; border-radius: 6px; margin-top: 20px; line-height: 1.6; }
+  .policy-tag { display: inline-block; background: #e0e7ff; color: #4338ca; font-size: 10px; padding: 1px 4px; border-radius: 4px; margin-left: 4px; }
+
+  @media print {
+    @page { size: A4 portrait; margin: 12mm; }
+    body { background: #fff; padding: 0; font-size: 12px; }
+    /* 交互控件、提示链接、尚未生成内容的区块一律不打印 */
+    .no-print, .btn, .btn-row, details, .tabs, .detail-toggle, .error-box, .print-empty { display: none !important; }
+    .container { max-width: none; }
+    .card { box-shadow: none; border: 1px solid #ddd; break-inside: auto; margin-bottom: 10px; }
+    .card h2 { break-after: avoid; }
+    .tab-content { display: block !important; }
+    .tab-content.print-empty { display: none !important; }
+    .detail-panel { display: block !important; border: none; background: #fff; overflow: visible !important; padding: 0; margin: 6px 0 12px; }
+    /* 宽表在 A4 竖版可用宽度内压缩显示，避免右侧列被裁掉 */
+    .detail-table { min-width: 0 !important; width: 100%; font-size: 7.5px; }
+    .detail-table th { padding: 2px 1px; font-size: 7px; line-height: 1.25; white-space: normal; word-break: normal; }
+    .detail-table td { padding: 2px 1px; white-space: nowrap; word-break: normal; }
+    .detail-table .rate-label { white-space: nowrap; }
+    .result-table { font-size: 11px; }
+    .result-table th, .result-table td { padding: 4px 6px; }
+    .result-table tr, .detail-table tr, .scheme-card { break-inside: avoid; }
+    .disclaimer { break-inside: avoid; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>深圳薪酬规划计算器 V1.9</h1>
+<p class="subtitle">合规框架内规划 · 员工到手最大化 · 参数截至 2026 年 12 月</p>
+
+<div id="errorBox" class="error-box"></div>
+
+<!-- ========== 基础参数输入区 ========== -->
+<div class="card no-print">
+  <h2>📋 当前方案基本信息</h2>
+  <div class="checkbox-row" style="padding:0 0 10px; margin-bottom:12px; border-bottom:1px dashed #e2e8f0;">
+    <span style="font-size:12px; color:#555; font-weight:500;">缴纳项目（取消勾选＝该项不缴费，实际基数按 0 计算，不再套用最低基数）：</span>
+    <label><input type="checkbox" id="enrollYL" checked onchange="onEnrollmentChange()"> 养老保险</label>
+    <label><input type="checkbox" id="enrollYB" checked onchange="onEnrollmentChange()"> 医疗/生育</label>
+    <label><input type="checkbox" id="enrollSY" checked onchange="onEnrollmentChange()"> 失业保险</label>
+    <label><input type="checkbox" id="enrollGS" checked onchange="onEnrollmentChange()"> 工伤保险</label>
+    <label><input type="checkbox" id="enrollGJJ" checked onchange="onEnrollmentChange()"> 住房公积金</label>
+  </div>
+  <div class="grid">
+    <div class="field">
+      <label>养老保险参保类型</label>
+      <select id="hukou">
+        <option value="shenzhen">深户</option>
+        <option value="non">非深户</option>
+      </select>
+    </div>
+    <div class="field" id="wrap_socialBase">
+      <label>养老/医保申报基数</label>
+      <input type="number" id="socialBase" value="20000" min="0" step="500">
+    </div>
+    <div class="field" id="wrap_syBase">
+      <label>失业申报基数</label>
+      <input type="number" id="syBase" value="20000" min="0" step="500">
+    </div>
+    <div class="field" id="wrap_gsBase">
+      <label>工伤申报基数</label>
+      <input type="number" id="gsBase" value="20000" min="0" step="500">
+    </div>
+    <div class="field">
+      <label>公积金单位比例</label>
+      <select id="gjjUnitRate">
+        <option value="5">5%</option><option value="6">6%</option><option value="7">7%</option>
+        <option value="8">8%</option><option value="9">9%</option><option value="10">10%</option>
+        <option value="11">11%</option><option value="12">12%</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>公积金个人比例</label>
+      <select id="gjjPersonRate">
+        <option value="5">5%</option><option value="6">6%</option><option value="7">7%</option>
+        <option value="8">8%</option><option value="9">9%</option><option value="10">10%</option>
+        <option value="11">11%</option><option value="12">12%</option>
+      </select>
+    </div>
+    <div class="field" id="wrap_gjjBase">
+      <label>公积金缴存基数</label>
+      <input type="number" id="gjjBase" value="20000" min="0" step="500">
+      <span class="hint" id="gjjBaseHint"></span>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:12px;">
+    <div class="field" id="wrap_monthlySalary">
+      <label>常规月薪（元）</label>
+      <input type="number" id="monthlySalary" value="20000" min="0" step="500">
+    </div>
+    <div class="field" id="wrap_annualBonus">
+      <label>年终奖（元，可留空）</label>
+      <input type="number" id="annualBonus" value="20000" min="0" step="1000" placeholder="0">
+    </div>
+    <div class="field">
+      <label>年终奖发放月份 <span class="policy-tag">单独计税仅限一次</span></label>
+      <select id="bonusMonth">
+        <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+        <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+        <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+        <option value="10">10月</option><option value="11">11月</option><option value="12" selected>12月</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- 当前方案季度奖金 -->
+  <div style="margin-top:16px; background:#f8fafc; border:1px solid #e2e8f0; padding:12px; border-radius:6px;">
+    <label style="font-size:12px;color:#555;font-weight:500; display:block; margin-bottom:8px;">当前季度奖金（不属于全年一次性奖金，计入发放当月综合所得）</label>
+    <div class="grid">
+      <div class="field"><label>Q1奖金</label><input type="number" id="quarter1Bonus" value="" placeholder="0" min="0"><select id="quarter1Month" style="margin-top:4px;"><option value="1">1月</option><option value="2">2月</option><option value="3" selected>3月</option><option value="4">4月</option><option value="5">5月</option><option value="6">6月</option><option value="7">7月</option><option value="8">8月</option><option value="9">9月</option><option value="10">10月</option><option value="11">11月</option><option value="12">12月</option></select></div>
+      <div class="field"><label>Q2奖金</label><input type="number" id="quarter2Bonus" value="" placeholder="0" min="0"><select id="quarter2Month" style="margin-top:4px;"><option value="1">1月</option><option value="2">2月</option><option value="3">3月</option><option value="4">4月</option><option value="5">5月</option><option value="6" selected>6月</option><option value="7">7月</option><option value="8">8月</option><option value="9">9月</option><option value="10">10月</option><option value="11">11月</option><option value="12">12月</option></select></div>
+      <div class="field"><label>Q3奖金</label><input type="number" id="quarter3Bonus" value="" placeholder="0" min="0"><select id="quarter3Month" style="margin-top:4px;"><option value="1">1月</option><option value="2">2月</option><option value="3">3月</option><option value="4">4月</option><option value="5">5月</option><option value="6">6月</option><option value="7">7月</option><option value="8">8月</option><option value="9" selected>9月</option><option value="10">10月</option><option value="11">11月</option><option value="12">12月</option></select></div>
+      <div class="field"><label>Q4奖金</label><input type="number" id="quarter4Bonus" value="" placeholder="0" min="0"><select id="quarter4Month" style="margin-top:4px;"><option value="1">1月</option><option value="2">2月</option><option value="3">3月</option><option value="4">4月</option><option value="5">5月</option><option value="6">6月</option><option value="7">7月</option><option value="8">8月</option><option value="9">9月</option><option value="10">10月</option><option value="11">11月</option><option value="12" selected>12月</option></select></div>
+    </div>
+  </div>
+
+  <div style="margin-top:16px;">
+    <label style="font-size:12px;color:#555;font-weight:500;">专项附加扣除</label>
+    <div class="checkbox-row">
+      <label><input type="checkbox" id="deductRent" checked onchange="syncDeduct('rent')"> 住房租金（1500元/月）</label>
+      <label><input type="checkbox" id="deductLoan" onchange="syncDeduct('loan')"> 住房贷款利息（1000元/月）</label>
+      <label><input type="checkbox" id="deductElder"> 赡养老人</label>
+      <label><input type="checkbox" id="deductChild"> 子女教育</label>
+      <label><input type="checkbox" id="deductBaby"> 婴幼儿照护</label>
+      <label><input type="checkbox" id="deductEdu"> 学历继续教育（400元/月）</label>
+    </div>
+    <div class="grid" style="margin-top:8px;">
+      <div class="field" id="wrap_elderAmount"><label>赡养老人（元/月）</label><input type="number" id="elderAmount" value="0" min="0" max="3000" step="500"></div>
+      <div class="field" id="wrap_childAmount"><label>子女教育（元/月）</label><input type="number" id="childAmount" value="0" min="0" step="500"></div>
+      <div class="field" id="wrap_babyAmount"><label>婴幼儿照护（元/月）</label><input type="number" id="babyAmount" value="0" min="0" step="500"></div>
+    </div>
+  </div>
+
+  <div style="margin-top:16px; background:#f8fafc; padding:12px; border-radius:6px; border:1px solid #e2e8f0;">
+    <label style="font-size:12px;color:#555;font-weight:500; display:block; margin-bottom:8px;">📅 年度汇算专项</label>
+    <div class="grid">
+      <div class="field">
+        <label>职业资格继续教育</label>
+        <select id="certEduAmount">
+          <option value="0">未取得符合条件证书</option>
+          <option value="3600">本年度取得符合条件证书（3600元）</option>
+        </select>
+      </div>
+      <div class="field" id="wrap_seriousIllnessAmount">
+        <label>医保目录内年度个人自付总额（元）</label>
+        <input type="number" id="seriousIllnessAmount" value="0" min="0" step="1000">
+        <span class="hint">自动扣除15000元起付线，最高扣除80000元</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 参数设置折叠区 ========== -->
+<div class="card no-print">
+  <details>
+    <summary>⚙️ 参数设置</summary>
+    <div class="param-grid">
+      <div class="field"><label>养老基数下限</label><input type="number" id="p_ylMin" value="5521"></div>
+      <div class="field"><label>养老基数上限</label><input type="number" id="p_ylMax" value="27603"></div>
+      <div class="field"><label>医保基数下限</label><input type="number" id="p_ybMin" value="6727"></div>
+      <div class="field"><label>医保基数上限</label><input type="number" id="p_ybMax" value="33633"></div>
+      <div class="field"><label>失业基数下限</label><input type="number" id="p_syMin" value="2700"></div>
+      <div class="field"><label>失业基数上限</label><input type="number" id="p_syMax" value="48471"></div>
+      <div class="field"><label>工伤基数下限</label><input type="number" id="p_gsMin" value="2700"></div>
+      <div class="field"><label>工伤基数上限</label><input type="number" id="p_gsMax" value="48471"></div>
+      <div class="field"><label>养老单位（深户）%</label><input type="number" id="p_ylUnitSz" value="17" step="0.5"></div>
+      <div class="field"><label>养老单位（非深户）%</label><input type="number" id="p_ylUnitNon" value="16" step="0.5"></div>
+      <div class="field"><label>养老个人%</label><input type="number" id="p_ylPerson" value="8" step="0.5"></div>
+      <div class="field"><label>医保单位%</label><input type="number" id="p_ybUnit" value="6" step="0.5"></div>
+      <div class="field"><label>医保个人%</label><input type="number" id="p_ybPerson" value="2" step="0.5"></div>
+      <div class="field"><label>生育单位%</label><input type="number" id="p_birthUnit" value="0.5" step="0.1"></div>
+      <div class="field"><label>失业单位%</label><input type="number" id="p_syUnit" value="0.8" step="0.1"></div>
+      <div class="field"><label>失业个人%</label><input type="number" id="p_syPerson" value="0.2" step="0.1"></div>
+      <div class="field"><label>工伤保险实际费率%</label><input type="number" id="p_gsRate" value="0.2" step="0.1"></div>
+      <div class="field"><label>公积金基数下限</label><input type="number" id="p_gjjBaseMin" value="2700"></div>
+      <div class="field"><label>公积金基数上限</label><input type="number" id="p_gjjBaseMax" value="48471"></div>
+      <div class="field"><label>基本减除费用（元/月）</label><input type="number" id="p_basicDeduct" value="5000"></div>
+    </div>
+    <p class="note">注：公积金下限默认按2026年9月1日后新入职/调入职工标准（2700元）测算，既有职工可能适用2520元。</p>
+  </details>
+</div>
+
+<!-- ========== Tab 切换 ========== -->
+<div class="tabs no-print">
+  <button class="tab-btn active" id="btnTab1" onclick="switchTab('tab1')">📊 当前方案分析</button>
+  <button class="tab-btn" id="btnTab2" onclick="switchTab('tab2')">🎯 目标年包模拟</button>
+</div>
+
+<!-- ========== Tab 1：当前方案分析 ========== -->
+<div id="tab1" class="tab-content active">
+  <div class="card">
+    <h2>📊 当前方案分析</h2>
+    <div class="btn-row no-print" style="margin-top:0; margin-bottom:16px;">
+      <button class="btn btn-primary" onclick="renderTab1()">分析当前方案</button>
+    </div>
+    <div id="tab1Content"></div>
+  </div>
+</div>
+
+<!-- ========== Tab 2：目标年包模拟 ========== -->
+<div id="tab2" class="tab-content">
+  <div class="card">
+    <h2>🎯 目标年包模拟 <span class="badge">根据目标税前年收入，测算月薪、个税、到手现金和企业成本</span></h2>
+    
+    <div class="no-print" style="margin-bottom:14px; background:#f8fafc; padding:16px; border-radius:8px; border:1px solid #e2e8f0;">
+      
+      <div class="grid" style="margin-bottom:12px; background:#fff; padding:12px; border-radius:6px; border:1px solid #e2e8f0;">
+        <div class="field" id="wrap_targetIncomeMode">
+          <label style="font-weight:600;">收入输入模式</label>
+          <select id="targetIncomeMode" onchange="toggleTargetIncomeMode()">
+            <option value="package">按年包反推月薪</option>
+            <option value="monthly">按月薪计算年包</option>
+          </select>
+          <span id="err_targetIncomeMode" class="error-text">请选择目标收入输入模式。</span>
+        </div>
+        <div class="field" id="wrap_targetPackage">
+          <label id="lblTargetPackage" style="font-weight:600;">目标税前年收入（工资＋奖金＋年终奖）</label>
+          <input type="number" id="targetPackage" value="400000" min="0" step="10000" style="font-size:16px; font-weight:600; padding:10px;">
+          <span class="hint">不包含单位承担社保和公积金，企业实际总成本更高。</span>
+        </div>
+        <div class="field" id="wrap_targetMonthlySalary">
+          <label id="lblTargetSalary" style="font-weight:600;">目标固定月薪</label>
+          <input type="number" id="targetMonthlySalary" value="31666.67" min="0" step="500" style="font-size:16px; padding:10px;">
+        </div>
+      </div>
+
+      <div style="background:#fff; border:1px dashed #cbd5e1; border-radius:6px; padding:12px; margin-bottom:12px;">
+        <div style="font-size:12px; font-weight:600; color:#64748b; margin-bottom:8px;">⬇️ 奖金明细（各项均可留空，留空按 0 处理、不参与计算）</div>
+        <div class="grid">
+          <div class="field" id="wrap_targetBonus">
+            <label>目标年终奖（元） <span class="policy-tag">单独计税仅限一次</span></label>
+            <input type="number" id="targetBonus" value="20000" min="0">
+          </div>
+          <div class="field">
+            <label>年终奖发放月份</label>
+            <select id="targetBonusMonth">
+              <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+              <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+              <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+              <option value="10">10月</option><option value="11">11月</option><option value="12" selected>12月</option>
+            </select>
+          </div>
+          <div class="field"><label>Q1奖金</label><input type="number" id="targetQuarter1Bonus" value="" min="0" placeholder="0"><select id="targetQuarter1Month" style="margin-top:4px;"><option value="1">1月</option><option value="2">2月</option><option value="3" selected>3月</option><option value="4">4月</option><option value="5">5月</option><option value="6">6月</option><option value="7">7月</option><option value="8">8月</option><option value="9">9月</option><option value="10">10月</option><option value="11">11月</option><option value="12">12月</option></select></div>
+          <div class="field"><label>Q2奖金</label><input type="number" id="targetQuarter2Bonus" value="" min="0" placeholder="0"><select id="targetQuarter2Month" style="margin-top:4px;"><option value="1">1月</option><option value="2">2月</option><option value="3">3月</option><option value="4">4月</option><option value="5">5月</option><option value="6" selected>6月</option><option value="7">7月</option><option value="8">8月</option><option value="9">9月</option><option value="10">10月</option><option value="11">11月</option><option value="12">12月</option></select></div>
+          <div class="field"><label>Q3奖金</label><input type="number" id="targetQuarter3Bonus" value="" min="0" placeholder="0"><select id="targetQuarter3Month" style="margin-top:4px;"><option value="1">1月</option><option value="2">2月</option><option value="3">3月</option><option value="4">4月</option><option value="5">5月</option><option value="6">6月</option><option value="7">7月</option><option value="8">8月</option><option value="9" selected>9月</option><option value="10">10月</option><option value="11">11月</option><option value="12">12月</option></select></div>
+          <div class="field"><label>Q4奖金</label><input type="number" id="targetQuarter4Bonus" value="" min="0" placeholder="0"><select id="targetQuarter4Month" style="margin-top:4px;"><option value="1">1月</option><option value="2">2月</option><option value="3">3月</option><option value="4">4月</option><option value="5">5月</option><option value="6">6月</option><option value="7">7月</option><option value="8">8月</option><option value="9">9月</option><option value="10">10月</option><option value="11">11月</option><option value="12" selected>12月</option></select></div>
+        </div>
+      </div>
+
+      <div style="background:#fff; border:1px dashed #cbd5e1; border-radius:6px; padding:12px; margin-bottom:12px;">
+        <div style="font-size:12px; font-weight:600; color:#64748b; margin-bottom:8px;">⬇️ 申报基数来源</div>
+        <div class="grid">
+          <div class="field" id="wrap_targetBaseMode">
+            <label>基数来源模式</label>
+            <select id="targetBaseMode" onchange="toggleTargetBaseInputs()">
+              <option value="">请选择基数来源</option>
+              <option value="current">沿用当前实际申报基数</option>
+              <option value="salary">按目标固定月薪估算</option>
+              <option value="manual">手动分别填写</option>
+            </select>
+            <span id="err_targetBaseMode" class="error-text">请选择申报基数来源模式。</span>
+          </div>
+        </div>
+        <div class="grid" style="margin-top:8px;">
+          <div class="field" id="wrap_targetSocialBase"><label>养老/医保基数</label><input type="number" id="targetSocialBase" value="20000" disabled></div>
+          <div class="field" id="wrap_targetSyBase"><label>失业基数</label><input type="number" id="targetSyBase" value="20000" disabled></div>
+          <div class="field" id="wrap_targetGsBase"><label>工伤基数</label><input type="number" id="targetGsBase" value="20000" disabled></div>
+          <div class="field" id="wrap_targetGjjBase"><label>公积金基数</label><input type="number" id="targetGjjBase" value="20000" disabled></div>
+        </div>
+        <div class="hint" style="margin-top:8px; color:#64748b; font-size:11px;">固定月薪、各项申报基数概念不同，实际依据政策上下限及单位申报情况确定。</div>
+        <div class="hint" style="margin-top:4px; color:#64748b; font-size:11px;">参保项目沿用上方“缴纳项目”开关：未勾选的项目，目标方案中同样不缴费、金额为 0。</div>
+      </div>
+
+      <div style="background:#fff; border:1px dashed #cbd5e1; border-radius:6px; padding:12px; margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <div style="font-size:12px; font-weight:600; color:#64748b;">⬇️ 公积金与扣除设置</div>
+          <label style="font-size:13px; cursor:pointer; color:#3b82f6; font-weight:600;">
+            <input type="checkbox" id="targetReuseDeductions" checked onchange="updateTargetDeductionHint()"> 沿用当前专项附加扣除
+          </label>
+        </div>
+        <div id="targetDeductionHint" style="font-size:13px; color:#1a1a2e; background:#eff6ff; padding:8px; border-radius:6px; margin-bottom:12px;"></div>
+        <div class="grid">
+          <div class="field" id="wrap_targetGjjUnitRate">
+            <label>公积金单位比例</label>
+            <select id="targetGjjUnitRate">
+              <option value="5">5%</option><option value="6">6%</option><option value="7">7%</option>
+              <option value="8">8%</option><option value="9">9%</option><option value="10">10%</option>
+              <option value="11">11%</option><option value="12">12%</option>
+            </select>
+          </div>
+          <div class="field" id="wrap_targetGjjPersonRate">
+            <label>公积金个人比例</label>
+            <select id="targetGjjPersonRate">
+              <option value="5">5%</option><option value="6">6%</option><option value="7">7%</option>
+              <option value="8">8%</option><option value="9">9%</option><option value="10">10%</option>
+              <option value="11">11%</option><option value="12">12%</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-top:0;">
+        <button class="btn btn-primary" onclick="renderTab2()" style="width:100%; max-width:300px; font-size:15px; padding:12px;">生成目标规划方案</button>
+      </div>
+    </div>
+    
+    <div id="tab2Content"></div>
+  </div>
+</div>
+
+<!-- ========== 导出按钮 ========== -->
+<div class="btn-row no-print" id="exportRow" style="display:none; margin-bottom:30px;">
+  <button class="btn btn-outline" onclick="printReport()">📄 导出/打印 PDF</button>
+  <button class="btn btn-outline" onclick="exportCSV()">📥 导出 CSV</button>
+</div>
+
+<div class="disclaimer">
+  <strong>免责声明：</strong>本工具仅作薪酬测算参考。社保、公积金基数及费率可能因适用年度、人员类型和单位申报情况不同而变化，实际结果以主管部门及单位申报数据为准。<br>
+  注：全年一次性奖金单独计税政策目前执行至2027年12月31日，同一纳税年度内单独计税办法只能使用一次。公积金下限默认按2026年9月1日后新入职/调入职工标准（2700元）测算，既有职工可能适用2520元。
+</div>
+
+</div>
+
+<script>
+window.lastValidTargetCalculation = null;
+
+const APP_VERSION = 'V1.9';
+
+// 勾选缴纳但基数为 0 时的统一提示
+const ENROLL_BASE_MSG = '已选择缴纳，申报基数必须大于0；如不缴纳，请关闭对应项目的缴纳开关。';
+
+function num(id) { const el = document.getElementById(id); return el ? parseFloat(el.value) || 0 : 0; }
+function val(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+function fmt(n) { return n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+// 金额四舍五入到分（加 EPSILON 抵消 1.005 这类二进制浮点误差）
+function roundMoney(value) { return Math.round((value + Number.EPSILON) * 100) / 100; }
+function clamp(value, min, max) { return Math.min(Math.max(value, min), max); }
+
+// 本地日期（避免 UTC 导致北京时间凌晨显示为前一天）
+function localDateStamp(d = new Date()) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function optionalNumber(id) {
+  const el = document.getElementById(id);
+  if (!el) return 0;
+  const raw = el.value.trim();
+  if (raw === '') return 0;
+  const v = Number(raw);
+  return Number.isFinite(v) ? v : NaN;
+}
+function requiredNumber(id) {
+  const el = document.getElementById(id);
+  if (!el) return NaN;
+  const raw = el.value.trim();
+  if (raw === '') return NaN;
+  const v = Number(raw);
+  return Number.isFinite(v) ? v : NaN;
+}
+
+function showError(msg) {
+  const box = document.getElementById('errorBox');
+  box.textContent = msg;
+  box.classList.add('show');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  return false;
+}
+function clearError() {
+  document.getElementById('errorBox').classList.remove('show');
+  document.querySelectorAll('.error-border').forEach(el => el.classList.remove('error-border'));
+  document.querySelectorAll('.error-text').forEach(el => el.classList.remove('show'));
+}
+
+// 兼容方案B：自动寻找最近的 .field
+function markError(fieldId, msg) {
+  const el = document.getElementById(fieldId);
+  if (!el) return false;
+  const wrap = el.closest('.field');
+  if (wrap) {
+    wrap.classList.add('error-border');
+    let err = wrap.querySelector('.error-text');
+    if (!err) {
+      err = document.createElement('span');
+      err.className = 'error-text show';
+      wrap.appendChild(err);
+    }
+    if (msg) err.textContent = msg;
+    err.classList.add('show');
+  }
+  return false;
+}
+
+function syncDeduct(source) {
+  if (source === 'rent' && document.getElementById('deductRent').checked) {
+    document.getElementById('deductLoan').checked = false;
+  } else if (source === 'loan' && document.getElementById('deductLoan').checked) {
+    document.getElementById('deductRent').checked = false;
+  }
+}
+
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  if(tabId === 'tab1') document.getElementById('btnTab1').classList.add('active');
+  else document.getElementById('btnTab2').classList.add('active');
+  document.getElementById('exportRow').style.display = 'flex';
+}
+
+function togglePanel(id) {
+  const panel = document.getElementById(id);
+  if(panel) panel.classList.toggle('show');
+}
+
+// 参保开关变化：目标方案共用同一套开关，直接作废已生成的目标结果
+function onEnrollmentChange() {
+  window.lastValidTargetCalculation = null;
+}
+
+// ============ 政策参数（参数设置区）合法性校验 ============
+const POLICY_BASE_PAIRS = [
+  { min: 'p_ylMin', max: 'p_ylMax', name: '养老基数' },
+  { min: 'p_ybMin', max: 'p_ybMax', name: '医保基数' },
+  { min: 'p_syMin', max: 'p_syMax', name: '失业基数' },
+  { min: 'p_gsMin', max: 'p_gsMax', name: '工伤基数' },
+  { min: 'p_gjjBaseMin', max: 'p_gjjBaseMax', name: '公积金基数' }
+];
+const POLICY_RATE_FIELDS = [
+  { id: 'p_ylUnitSz', label: '养老单位（深户）费率' },
+  { id: 'p_ylUnitNon', label: '养老单位（非深户）费率' },
+  { id: 'p_ylPerson', label: '养老个人费率' },
+  { id: 'p_ybUnit', label: '医保单位费率' },
+  { id: 'p_ybPerson', label: '医保个人费率' },
+  { id: 'p_birthUnit', label: '生育单位费率' },
+  { id: 'p_syUnit', label: '失业单位费率' },
+  { id: 'p_syPerson', label: '失业个人费率' },
+  { id: 'p_gsRate', label: '工伤保险实际费率' }
+];
+const POLICY_BASIC_DEDUCT = { id: 'p_basicDeduct', label: '基本减除费用' };
+
+function policyRawNumber(id) {
+  const el = document.getElementById(id);
+  if (!el) return NaN;
+  const raw = String(el.value).trim();
+  if (raw === '') return NaN;
+  const v = Number(raw);
+  return Number.isFinite(v) ? v : NaN;
+}
+
+function openPolicyPanel() {
+  const grid = document.querySelector('.param-grid');
+  const details = grid ? grid.closest('details') : null;
+  if (details) details.open = true;
+}
+
+function validatePolicyParams() {
+  const errors = [];
+  const add = (id, msg) => { errors.push(msg); markError(id, msg); };
+
+  const numericFields = [
+    ...POLICY_BASE_PAIRS.flatMap(pair => [
+      { id: pair.min, label: `${pair.name}下限` },
+      { id: pair.max, label: `${pair.name}上限` }
+    ]),
+    ...POLICY_RATE_FIELDS,
+    POLICY_BASIC_DEDUCT
+  ];
+
+  // 1) 所有参数必须是有效数字
+  const values = {};
+  numericFields.forEach(f => {
+    const v = policyRawNumber(f.id);
+    values[f.id] = v;
+    if (isNaN(v)) add(f.id, `${f.label}必须是有效数字。`);
+  });
+
+  // 2) 基数上下限：不得为负数，下限不得大于上限
+  POLICY_BASE_PAIRS.forEach(pair => {
+    const min = values[pair.min], max = values[pair.max];
+    if (!isNaN(min) && min < 0) add(pair.min, `${pair.name}下限不得为负数。`);
+    if (!isNaN(max) && max < 0) add(pair.max, `${pair.name}上限不得为负数。`);
+    if (!isNaN(min) && !isNaN(max) && min > max) add(pair.max, `${pair.name}下限不能大于上限。`);
+  });
+
+  // 3) 费率不得为负数，且不得超过 100%
+  POLICY_RATE_FIELDS.forEach(f => {
+    const v = values[f.id];
+    if (isNaN(v)) return;
+    if (v < 0) add(f.id, `${f.label}不得为负数。`);
+    else if (v > 100) add(f.id, `${f.label}不得超过 100%（疑似误输入）。`);
+  });
+
+  // 4) 基本减除费用不得为负数
+  const basicDeductValue = values[POLICY_BASIC_DEDUCT.id];
+  if (!isNaN(basicDeductValue) && basicDeductValue < 0) add(POLICY_BASIC_DEDUCT.id, '基本减除费用不得为负数。');
+
+  // 5) 公积金比例保持 5%~12%
+  [['gjjUnitRate', '公积金单位比例'], ['gjjPersonRate', '公积金个人比例']].forEach(([id, label]) => {
+    const v = num(id);
+    if (!(v >= 5 && v <= 12)) add(id, `${label}应在 5%~12% 之间。`);
+  });
+
+  if (errors.length) {
+    openPolicyPanel();
+    return showError(`参数设置有误（共 ${errors.length} 项）：${errors[0]}`);
+  }
+  return true;
+}
+
+function validateCurrentParams() {
+  if (!validatePolicyParams()) return false;
+
+  const p = collectParams();
+  if (isNaN(p.monthlySalary) || p.monthlySalary < 0) return showError('常规月薪不得为负数或留空。');
+  if (isNaN(p.annualBonus)) return showError('年终奖必须是有效数字（可留空，留空按 0 计算）。');
+  if (p.annualBonus < 0) return showError('年终奖不得为负数。');
+  
+  // 基数校验：勾选缴纳时必须 > 0（不允许静默按最低基数缴费）；未勾选时 0/留空均合法
+  const enrollBaseChecks = [
+    {
+      id: 'socialBase', label: '养老/医保申报基数', value: p.socialBase,
+      enabled: p.enrollYL || p.enrollYB,
+      enabledLabel: [p.enrollYL ? '养老保险' : '', p.enrollYB ? '医疗/生育保险' : ''].filter(Boolean).join('、')
+    },
+    { id: 'syBase', label: '失业申报基数', value: p.syDeclaredBase, enabled: p.enrollSY, enabledLabel: '失业保险' },
+    { id: 'gsBase', label: '工伤申报基数', value: p.gsDeclaredBase, enabled: p.enrollGS, enabledLabel: '工伤保险' },
+    { id: 'gjjBase', label: '公积金缴存基数', value: p.gjjBase, enabled: p.enrollGJJ, enabledLabel: '住房公积金' }
+  ];
+  for (const c of enrollBaseChecks) {
+    if (isNaN(c.value)) { markError(c.id, `${c.label}必须是有效数字。`); return showError(`${c.label}必须是有效数字。`); }
+    if (c.value < 0) { markError(c.id, `${c.label}不得为负数。`); return showError(`${c.label}不得为负数。`); }
+    if (c.enabled && !(c.value > 0)) {
+      markError(c.id, '已选择缴纳，基数必须大于0');
+      return showError(`${c.enabledLabel}：${ENROLL_BASE_MSG}`);
+    }
+  }
+
+  if (p.gjjPersonRate < p.gjjUnitRate) return showError('公积金个人比例不能低于单位比例。');
+
+  for(let i=0; i<p.quarterBonuses.length; i++){
+    if(isNaN(p.quarterBonuses[i].amount) || p.quarterBonuses[i].amount < 0) return showError(`第${i+1}季度奖金不得为负数。`);
+    if(p.quarterBonuses[i].month < 1 || p.quarterBonuses[i].month > 12) return showError(`第${i+1}季度奖金发放月份必须在1-12之间。`);
+  }
+
+  if (num('elderAmount') < 0 || num('elderAmount') > 3000) return showError('赡养老人扣除需在0-3000元之间。');
+  if (num('childAmount') < 0) return showError('子女教育扣除不得为负数。');
+  if (num('babyAmount') < 0) return showError('婴幼儿照护扣除不得为负数。');
+  
+  const cert = num('certEduAmount');
+  if (cert !== 0 && cert !== 3600) return showError('职业资格继续教育只能为0元或3600元。');
+  if (num('seriousIllnessAmount') < 0) return showError('大病医疗自付金额不得为负数。');
+
+  return true;
+}
+
+function validateTargetInputs() {
+  const incomeMode = val('targetIncomeMode');
+  const baseMode = val('targetBaseMode');
+  
+  if (!incomeMode) return markError('targetIncomeMode', '请选择目标收入输入模式。');
+  if (!baseMode) return markError('targetBaseMode', '请选择申报基数来源模式。');
+
+  const pkg = requiredNumber('targetPackage');
+  const sal = requiredNumber('targetMonthlySalary');
+  // 年终奖允许留空，按 0 处理（提示文案与校验保持一致）
+  const bonus = optionalNumber('targetBonus');
+
+  if (isNaN(pkg) || pkg <= 0) return markError('targetPackage', '目标税前年收入必须大于0。');
+  if (isNaN(sal) || sal < 0) return markError('targetMonthlySalary', '目标固定月薪不得小于0。');
+  if (isNaN(bonus) || bonus < 0) return markError('targetBonus', '目标年终奖不得小于0。');
+  if (bonus > pkg) return markError('targetBonus', '目标年终奖不得超过目标税前年收入。');
+
+  const tQB = getTargetQuarterBonuses();
+  let qbSum = 0;
+  for (let i = 0; i < 4; i++) {
+    if (isNaN(tQB[i].amount) || tQB[i].amount < 0) return markError(`targetQuarter${i+1}Bonus`, `目标第${i+1}季度奖金不得小于0或输入非法。`);
+    if (tQB[i].month < 1 || tQB[i].month > 12) return markError(`targetQuarter${i+1}Month`, `目标第${i+1}季度奖金发放月份必须在1-12之间。`);
+    qbSum += tQB[i].amount;
+  }
+  if (bonus + qbSum > pkg) return markError('targetBonus', '年终奖与季度奖金合计不得超过目标税前年收入。');
+
+  const gjjU = num('targetGjjUnitRate');
+  const gjjP = num('targetGjjPersonRate');
+  if (gjjP < gjjU) return markError('targetGjjPersonRate', '目标公积金个人比例不能低于单位比例。');
+
+  if (baseMode === 'manual') {
+    const en = collectParams();
+    const manualChecks = [
+      {
+        id: 'targetSocialBase', label: '养老/医保', value: optionalNumber('targetSocialBase'),
+        enabled: en.enrollYL || en.enrollYB,
+        enabledLabel: [en.enrollYL ? '养老保险' : '', en.enrollYB ? '医疗/生育保险' : ''].filter(Boolean).join('、')
+      },
+      { id: 'targetSyBase', label: '失业', value: optionalNumber('targetSyBase'), enabled: en.enrollSY, enabledLabel: '失业保险' },
+      { id: 'targetGsBase', label: '工伤', value: optionalNumber('targetGsBase'), enabled: en.enrollGS, enabledLabel: '工伤保险' },
+      { id: 'targetGjjBase', label: '公积金', value: optionalNumber('targetGjjBase'), enabled: en.enrollGJJ, enabledLabel: '住房公积金' }
+    ];
+    for (const c of manualChecks) {
+      if (isNaN(c.value)) return markError(c.id, `${c.label}基数必须是有效数字。`);
+      if (c.value < 0) return markError(c.id, `${c.label}基数不得为负数。`);
+      if (c.enabled && !(c.value > 0)) return markError(c.id, `${c.enabledLabel}：${ENROLL_BASE_MSG}`);
+    }
+  }
+
+  return true;
+}
+
+function buildTargetParams() {
+  if (!validateTargetInputs()) return { ok: false, message: '输入有误，请检查红框标出的输入项。' };
+  if (!validateCurrentParams()) return { ok: false, message: '当前方案参数存在错误，请先修复上方基础信息。' };
+
+  const baseMode = val('targetBaseMode');
+  const incomeMode = val('targetIncomeMode');
+  const targetBonus = optionalNumber('targetBonus');
+  const targetBonusMonth = parseInt(val('targetBonusMonth'), 10);
+  const targetQB = getTargetQuarterBonuses();
+  const qbSum = targetQB.reduce((sum, q) => sum + (q.amount || 0), 0);
+
+  let exactTargetMonthlySalary = 0;
+  let exactTargetPackage = 0;
+
+  if (incomeMode === 'package') {
+    exactTargetPackage = requiredNumber('targetPackage');
+    exactTargetMonthlySalary = (exactTargetPackage - targetBonus - qbSum) / 12;
+  } else {
+    exactTargetMonthlySalary = requiredNumber('targetMonthlySalary');
+    exactTargetPackage = exactTargetMonthlySalary * 12 + targetBonus + qbSum;
+  }
+
+  let socialBase = 0, syBase = 0, gsBase = 0, gjjBase = 0;
+  if (baseMode === 'current') {
+    // 未参保项目的基数允许为 0/留空
+    socialBase = optionalNumber('socialBase');
+    syBase = optionalNumber('syBase');
+    gsBase = optionalNumber('gsBase');
+    gjjBase = optionalNumber('gjjBase');
+  } else if (baseMode === 'salary') {
+    socialBase = exactTargetMonthlySalary;
+    syBase = exactTargetMonthlySalary;
+    gsBase = exactTargetMonthlySalary;
+    gjjBase = exactTargetMonthlySalary;
+  } else if (baseMode === 'manual') {
+    socialBase = optionalNumber('targetSocialBase');
+    syBase = optionalNumber('targetSyBase');
+    gsBase = optionalNumber('targetGsBase');
+    gjjBase = optionalNumber('targetGjjBase');
+  }
+
+  const currentParams = collectParams();
+  const reuse = document.getElementById('targetReuseDeductions').checked;
+
+  const targetParams = {
+    ...currentParams,
+    monthlySalary: exactTargetMonthlySalary,
+    annualBonus: targetBonus,
+    bonusMonth: targetBonusMonth,
+    quarterBonuses: targetQB,
+    socialBase: socialBase,
+    syDeclaredBase: syBase,
+    gsDeclaredBase: gsBase,
+    gjjBase: gjjBase,
+    gjjUnitRate: num('targetGjjUnitRate'),
+    gjjPersonRate: num('targetGjjPersonRate'),
+    monthlyRecurringDeduction: reuse ? currentParams.monthlyRecurringDeduction : 0,
+    annualSettlementDeduction: reuse ? currentParams.annualSettlementDeduction : 0
+  };
+
+  return {
+    ok: true,
+    params: targetParams,
+    targetGross: exactTargetPackage,
+    targetMonthlySalary: exactTargetMonthlySalary,
+    quarterBonusTotal: qbSum,
+    baseMode: baseMode,
+    declaredBases: { socialBase, syBase, gsBase, gjjBase }
+  };
+}
+
+function getTargetQuarterBonuses() {
+  return [
+    { amount: optionalNumber('targetQuarter1Bonus'), month: parseInt(val('targetQuarter1Month'), 10) || 3 },
+    { amount: optionalNumber('targetQuarter2Bonus'), month: parseInt(val('targetQuarter2Month'), 10) || 6 },
+    { amount: optionalNumber('targetQuarter3Bonus'), month: parseInt(val('targetQuarter3Month'), 10) || 9 },
+    { amount: optionalNumber('targetQuarter4Bonus'), month: parseInt(val('targetQuarter4Month'), 10) || 12 }
+  ];
+}
+
+function syncTargetSalaryBasedInputs(exactMonthlySalary) {
+  if (val('targetBaseMode') !== 'salary') return;
+  document.getElementById('targetSocialBase').value = exactMonthlySalary.toFixed(2);
+  document.getElementById('targetSyBase').value = exactMonthlySalary.toFixed(2);
+  document.getElementById('targetGsBase').value = exactMonthlySalary.toFixed(2);
+  document.getElementById('targetGjjBase').value = exactMonthlySalary.toFixed(2);
+}
+
+// “沿用当前基数”模式下，把上方当前基数实时同步到目标页面的四个只读输入框
+function syncTargetCurrentBaseInputs() {
+  if (val('targetBaseMode') !== 'current') return;
+  document.getElementById('targetSocialBase').value = val('socialBase');
+  document.getElementById('targetSyBase').value = val('syBase');
+  document.getElementById('targetGsBase').value = val('gsBase');
+  document.getElementById('targetGjjBase').value = val('gjjBase');
+}
+
+function toggleTargetIncomeMode() {
+  const mode = val('targetIncomeMode');
+  const pkgInput = document.getElementById('targetPackage');
+  const salInput = document.getElementById('targetMonthlySalary');
+  
+  if (mode === 'package') {
+    pkgInput.readOnly = false;
+    salInput.readOnly = true;
+    calculateTargetSalaryFromPackage();
+  } else {
+    pkgInput.readOnly = true;
+    salInput.readOnly = false;
+    calculateTargetPackageFromSalary();
+  }
+  // 联动更新基数估算
+  syncTargetSalaryBasedInputs(requiredNumber('targetMonthlySalary'));
+}
+
+function calculateTargetSalaryFromPackage() {
+  if (val('targetIncomeMode') !== 'package') return;
+  const pkg = requiredNumber('targetPackage') || 0;
+  const bonus = optionalNumber('targetBonus') || 0;
+  const qb = getTargetQuarterBonuses().reduce((sum, item) => sum + (item.amount || 0), 0);
+  const exactSal = (pkg - bonus - qb) / 12;
+  document.getElementById('targetMonthlySalary').value = exactSal > 0 ? exactSal.toFixed(2) : 0;
+}
+
+function calculateTargetPackageFromSalary() {
+  if (val('targetIncomeMode') !== 'monthly') return;
+  const sal = requiredNumber('targetMonthlySalary') || 0;
+  const bonus = optionalNumber('targetBonus') || 0;
+  const qb = getTargetQuarterBonuses().reduce((sum, item) => sum + (item.amount || 0), 0);
+  const pkg = sal * 12 + bonus + qb;
+  document.getElementById('targetPackage').value = pkg.toFixed(2);
+}
+
+function toggleTargetBaseInputs() {
+  const mode = val('targetBaseMode');
+  const sIds = ['targetSocialBase', 'targetSyBase', 'targetGsBase', 'targetGjjBase'];
+  
+  if (mode) {
+    document.getElementById('wrap_targetBaseMode').classList.remove('error-border');
+    document.getElementById('err_targetBaseMode').classList.remove('show');
+  }
+  
+  if (mode === 'current') {
+    sIds.forEach(id => document.getElementById(id).disabled = true);
+    syncTargetCurrentBaseInputs();
+  } else if (mode === 'salary') {
+    sIds.forEach(id => document.getElementById(id).disabled = true);
+    if (val('targetIncomeMode') === 'package') calculateTargetSalaryFromPackage();
+    else calculateTargetPackageFromSalary();
+    syncTargetSalaryBasedInputs(requiredNumber('targetMonthlySalary'));
+  } else if (mode === 'manual') {
+    sIds.forEach(id => document.getElementById(id).disabled = false);
+  } else {
+    sIds.forEach(id => document.getElementById(id).disabled = true);
+  }
+}
+
+function updateTargetDeductionHint() {
+  const isReuse = document.getElementById('targetReuseDeductions').checked;
+  const p = collectParams();
+  const hintEl = document.getElementById('targetDeductionHint');
+  if (isReuse) {
+    hintEl.innerHTML = `本次测算使用：<br>月度专项附加扣除：<b>${fmt(p.monthlyRecurringDeduction)}</b> 元/月<br>年度汇算专项扣除：<b>${fmt(p.annualSettlementDeduction)}</b> 元/年`;
+  } else {
+    hintEl.innerHTML = `本次测算使用：<br>月度专项附加扣除：<b>0.00</b> 元/月<br>年度汇算专项扣除：<b>0.00</b> 元/年`;
+  }
+}
+
+['targetPackage', 'targetBonus', 'targetQuarter1Bonus', 'targetQuarter2Bonus', 'targetQuarter3Bonus', 'targetQuarter4Bonus'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => {
+    if (val('targetIncomeMode') === 'package') {
+      calculateTargetSalaryFromPackage();
+      syncTargetSalaryBasedInputs(requiredNumber('targetMonthlySalary'));
+    }
+    window.lastValidTargetCalculation = null;
+  });
+});
+['targetMonthlySalary', 'targetBonus', 'targetQuarter1Bonus', 'targetQuarter2Bonus', 'targetQuarter3Bonus', 'targetQuarter4Bonus'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => {
+    if (val('targetIncomeMode') === 'monthly') {
+      calculateTargetPackageFromSalary();
+      syncTargetSalaryBasedInputs(requiredNumber('targetMonthlySalary'));
+    }
+    window.lastValidTargetCalculation = null;
+  });
+});
+
+// 给其余会影响目标计算的所有控件绑定清除缓存
+const targetAffectingIds = [
+  'targetIncomeMode', 'targetBonusMonth', 'targetBaseMode', 'targetSocialBase', 'targetSyBase', 'targetGsBase', 'targetGjjBase',
+  'targetGjjUnitRate', 'targetGjjPersonRate', 'targetReuseDeductions', 'hukou',
+  'targetQuarter1Month', 'targetQuarter2Month', 'targetQuarter3Month', 'targetQuarter4Month'
+];
+targetAffectingIds.forEach(id => {
+  const el = document.getElementById(id);
+  if(el) el.addEventListener('change', () => { window.lastValidTargetCalculation = null; });
+});
+
+// 当前申报基数联动：“沿用当前基数”模式下修改上方基数，目标页面四个只读框实时同步
+['socialBase', 'syBase', 'gsBase', 'gjjBase'].forEach(id => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('input', () => {
+    if (val('targetBaseMode') === 'current') {
+      syncTargetCurrentBaseInputs();
+      window.lastValidTargetCalculation = null;
+    }
+  });
+});
+
+// 当前专项附加扣除联动：修改后实时刷新“本次测算使用”的提示文字
+const currentDeductionIds = [
+  'deductRent', 'deductLoan', 'deductEdu', 'deductElder', 'deductChild', 'deductBaby',
+  'elderAmount', 'childAmount', 'babyAmount', 'certEduAmount', 'seriousIllnessAmount'
+];
+currentDeductionIds.forEach(id => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const handler = () => {
+    updateTargetDeductionHint();
+    if (document.getElementById('targetReuseDeductions').checked) {
+      window.lastValidTargetCalculation = null;
+    }
+  };
+  el.addEventListener('input', handler);
+  el.addEventListener('change', handler);
+});
+
+// 政策参数（参数设置区所有 p_* 控件）：任一变更都会让已生成的目标结果失效
+document.querySelectorAll('input[id^="p_"]').forEach(el => {
+  const invalidate = () => { window.lastValidTargetCalculation = null; };
+  el.addEventListener('input', invalidate);
+  el.addEventListener('change', invalidate);
+});
+
+const annualTaxBrackets = [
+  { limit: 36000, rate: 0.03, deduct: 0 }, { limit: 144000, rate: 0.10, deduct: 2520 },
+  { limit: 300000, rate: 0.20, deduct: 16920 }, { limit: 420000, rate: 0.25, deduct: 31920 },
+  { limit: 660000, rate: 0.30, deduct: 52920 }, { limit: 960000, rate: 0.35, deduct: 85920 },
+  { limit: Infinity, rate: 0.45, deduct: 181920 }
+];
+const monthlyTaxBrackets = [
+  { limit: 3000, rate: 0.03, deduct: 0 }, { limit: 12000, rate: 0.10, deduct: 210 },
+  { limit: 25000, rate: 0.20, deduct: 1410 }, { limit: 35000, rate: 0.25, deduct: 2660 },
+  { limit: 55000, rate: 0.30, deduct: 4410 }, { limit: 80000, rate: 0.35, deduct: 7160 },
+  { limit: Infinity, rate: 0.45, deduct: 15160 }
+];
+
+function calcAnnualTax(taxable) {
+  if (taxable <= 0) return 0;
+  for (const b of annualTaxBrackets) {
+    if (taxable <= b.limit) return taxable * b.rate - b.deduct;
+  }
+  return 0;
+}
+
+function getAnnualBracketRate(taxable) {
+  if (taxable <= 0) return 0;
+  for (const b of annualTaxBrackets) {
+    if (taxable <= b.limit) return b.rate * 100;
+  }
+  return 45;
+}
+
+function calcBonusTaxSeparate(bonus) {
+  if (bonus <= 0) return 0;
+  const monthly = bonus / 12;
+  for (const b of monthlyTaxBrackets) {
+    if (monthly <= b.limit) return bonus * b.rate - b.deduct;
+  }
+  return 0;
+}
+
+function calcScheme(params) {
+  // 只使用传入的参数计算，不再读取页面控件：
+  // 当前方案与目标方案各自持有一份完整参数快照，互不干扰。
+  const {
+    monthlySalary, annualBonus, bonusMonth, quarterBonuses,
+    socialBase, syDeclaredBase, gsDeclaredBase, gjjBase,
+    gjjUnitRate, gjjPersonRate, hukou,
+    monthlyRecurringDeduction, annualSettlementDeduction, basicDeduct,
+    ylMin, ylMax, ybMin, ybMax, syMin, syMax, gsMin, gsMax, gjjBaseMin, gjjBaseMax,
+    ylUnitSz, ylUnitNon, ylPerson, ybUnit, ybPerson, birthUnit, syUnit, syPerson, gsRate,
+    enrollYL, enrollYB, enrollSY, enrollGS, enrollGJJ
+  } = params;
+
+  // 参保开关：关闭的项目基数直接固定为 0，绝不套用最低缴费基数
+  const ylBase = enrollYL ? clamp(socialBase, ylMin, ylMax) : 0;
+  const ybBase = enrollYB ? clamp(socialBase, ybMin, ybMax) : 0;
+  const actualSyBase = enrollSY ? clamp(syDeclaredBase, syMin, syMax) : 0;
+  const actualGsBase = enrollGS ? clamp(gsDeclaredBase, gsMin, gsMax) : 0;
+  const actualGjjBase = enrollGJJ ? clamp(gjjBase, gjjBaseMin, gjjBaseMax) : 0;
+
+  const ylUnitRate = hukou === 'shenzhen' ? ylUnitSz : ylUnitNon;
+  const ylPersonRate = ylPerson, ybUnitRate = ybUnit, ybPersonRate = ybPerson;
+  const birthUnitRate = birthUnit;
+  const syUnitRate = syUnit, syPersonRate = syPerson;
+
+  // 月缴金额先按分（两位小数）四舍五入，再据此计算月度合计与年度金额，
+  // 保证“年缴 = 页面显示的月缴 × 12”，不会出现 33.64 × 12 = 403.62 的错位。
+  const personYL = roundMoney(ylBase * ylPersonRate / 100);
+  const personYB = roundMoney(ybBase * ybPersonRate / 100);
+  const personSY = roundMoney(actualSyBase * syPersonRate / 100);
+  const personGJJ = roundMoney(actualGjjBase * gjjPersonRate / 100);
+  const personBirth = 0;
+  const personGS = 0;
+  const personMonthlyDeduct = roundMoney(personYL + personYB + personSY + personGJJ);
+
+  const unitYL = roundMoney(ylBase * ylUnitRate / 100);
+  const unitYB = roundMoney(ybBase * ybUnitRate / 100);
+  const unitBirth = roundMoney(ybBase * birthUnitRate / 100);
+  const unitSY = roundMoney(actualSyBase * syUnitRate / 100);
+  const unitGS = roundMoney(actualGsBase * gsRate / 100);
+  const unitGJJ = roundMoney(actualGjjBase * gjjUnitRate / 100);
+  const unitMonthlyCost = roundMoney(unitYL + unitYB + unitBirth + unitSY + unitGS + unitGJJ);
+
+  const annualSalary = monthlySalary * 12;
+  const annualQuarterBonus = quarterBonuses.reduce((sum, item) => sum + item.amount, 0);
+  const regularComprehensiveIncome = annualSalary + annualQuarterBonus;
+  
+  const annualPersonDeduct = roundMoney(personMonthlyDeduct * 12);
+  const annualGJJPerson = roundMoney(personGJJ * 12);
+  const annualGJJUnit = roundMoney(unitGJJ * 12);
+  const annualGJJTotal = roundMoney(annualGJJPerson + annualGJJUnit);
+  const annualRecurringDeduction = monthlyRecurringDeduction * 12;
+
+  const taxableWithoutAnnualBonus = Math.max(0, regularComprehensiveIncome - basicDeduct * 12 - annualPersonDeduct - annualRecurringDeduction - annualSettlementDeduction);
+  
+  const taxA_salary = calcAnnualTax(taxableWithoutAnnualBonus);
+  const taxA_bonus = calcBonusTaxSeparate(annualBonus);
+  const taxA = taxA_salary + taxA_bonus;
+
+  const taxB = calcAnnualTax(taxableWithoutAnnualBonus + annualBonus);
+
+  // 无年终奖时不存在“单独计税/并入综合所得”的选择，按综合所得口径计税并如实标注
+  let bestMethod, bestTax;
+  if (annualBonus <= 0) {
+    bestMethod = '不适用（无年终奖）';
+    bestTax = calcAnnualTax(taxableWithoutAnnualBonus);
+  } else if (taxA <= taxB) {
+    bestMethod = '单独计税';
+    bestTax = taxA;
+  } else {
+    bestMethod = '并入综合所得';
+    bestTax = taxB;
+  }
+
+  const totalGross = annualSalary + annualQuarterBonus + annualBonus;
+  const netCash = totalGross - annualPersonDeduct - bestTax;
+
+  // 正确的累计预扣算法：累计收入减累计扣除
+  const monthlyDetails = [];
+  let accumulatedIncome = 0;
+  let accumulatedTaxPaid = 0;
+  let currentRate = 0;
+  let totalMonthlyTax = 0;
+
+  for (let m = 1; m <= 12; m++) {
+    const monthQB = quarterBonuses.filter(item => item.month === m).reduce((sum, item) => sum + item.amount, 0);
+    let baseSalary = monthlySalary;
+    let mergedAnnualBonus = 0;
+    let separateAnnualBonus = 0;
+
+    if (m === bonusMonth) {
+      if (bestMethod === '并入综合所得') mergedAnnualBonus = annualBonus;
+      else separateAnnualBonus = annualBonus;
+    }
+
+    const comprehensiveIncome = baseSalary + monthQB + mergedAnnualBonus;
+    
+    // 累加当月收入和当月各类扣除
+    accumulatedIncome += comprehensiveIncome;
+    const accumBasicDeduct = basicDeduct * m;
+    const accumPersonDeduct = personMonthlyDeduct * m;
+    const accumSpecialDeduct = monthlyRecurringDeduction * m;
+
+    // 核心修复：用累计收入减去累计扣除
+    let accumulatedTaxable = Math.max(
+      0, 
+      accumulatedIncome - accumBasicDeduct - accumPersonDeduct - accumSpecialDeduct
+    );
+    
+    const accTaxShouldPay = calcAnnualTax(accumulatedTaxable);
+    let mTax = Math.max(0, accTaxShouldPay - accumulatedTaxPaid);
+    accumulatedTaxPaid += mTax;
+    
+    let mBonusTax = 0;
+    if (separateAnnualBonus > 0) mBonusTax = calcBonusTaxSeparate(separateAnnualBonus);
+    
+    currentRate = getAnnualBracketRate(accumulatedTaxable);
+    totalMonthlyTax += (mTax + mBonusTax);
+
+    // 当月扣减（用于展示，单月应为负则显示0）
+    const monthDeductDisplay = Math.max(0, comprehensiveIncome - personMonthlyDeduct - basicDeduct - monthlyRecurringDeduction);
+
+    monthlyDetails.push({
+      month: m,
+      baseSalary: baseSalary,
+      quarterBonus: monthQB,
+      mergedAnnualBonus: mergedAnnualBonus,
+      comprehensiveIncome: comprehensiveIncome,
+      separateAnnualBonus: separateAnnualBonus,
+      taxable: monthDeductDisplay, // 这里只作单月直观展示
+      accumTaxable: accumulatedTaxable, // 核心累计基数
+      tax: mTax,
+      bonusTax: mBonusTax,
+      totalTax: mTax + mBonusTax,
+      rate: currentRate
+    });
+  }
+
+  // 年度汇算调整：全年最终个税与已预扣个税的差额（大病医疗等年度扣除在汇算时体现）
+  const settlementAdjustment = bestTax - totalMonthlyTax;
+
+  return {
+    personYL, personYB, personBirth, personSY, personGS, personGJJ,
+    unitYL, unitYB, unitBirth, unitSY, unitGS, unitGJJ,
+    personMonthlyDeduct, annualPersonDeduct,
+    annualGJJPerson, annualGJJUnit, annualGJJTotal,
+    unitMonthlyCost,
+    annualSalary, annualQuarterBonus, annualBonus, totalGross,
+    taxableWithoutAnnualBonus, taxA, taxA_salary, taxA_bonus, taxB, bestMethod, bestTax, netCash,
+    totalEmployerCost: roundMoney(totalGross + unitMonthlyCost * 12), monthlyDetails, settlementAdjustment,
+    actualBases: { 
+      ylBase, ybBase, syBase: actualSyBase, gsBase: actualGsBase, gjjBase: actualGjjBase,
+      ylBaseDec: socialBase, syBaseDec: syDeclaredBase, gsBaseDec: gsDeclaredBase, gjjBaseDec: gjjBase
+    },
+    rates: {
+      ylUnitRate, ylPersonRate, ybUnitRate, ybPersonRate, birthUnitRate, syUnitRate, syPersonRate, gsRate,
+      gjjUnitRate, gjjPersonRate
+    },
+    // 参保状态：当前方案/目标方案/明细表/CSV 共用
+    enrollment: {
+      yl: !!enrollYL, yb: !!enrollYB, sy: !!enrollSY, gs: !!enrollGS, gjj: !!enrollGJJ
+    }
+  };
+}
+
+function collectParams(overrides = {}) {
+  const mRecurring = 
+    (document.getElementById('deductRent').checked ? 1500 : 0) +
+    (document.getElementById('deductLoan').checked ? 1000 : 0) +
+    (document.getElementById('deductEdu').checked ? 400 : 0) +
+    (document.getElementById('deductElder').checked ? optionalNumber('elderAmount') : 0) +
+    (document.getElementById('deductChild').checked ? optionalNumber('childAmount') : 0) +
+    (document.getElementById('deductBaby').checked ? optionalNumber('babyAmount') : 0);
+
+  const mSettlement = num('certEduAmount') + Math.min(80000, Math.max(0, num('seriousIllnessAmount') - 15000));
+
+  const qBonuses = [
+    { amount: optionalNumber('quarter1Bonus'), month: parseInt(val('quarter1Month'), 10) || 3 },
+    { amount: optionalNumber('quarter2Bonus'), month: parseInt(val('quarter2Month'), 10) || 6 },
+    { amount: optionalNumber('quarter3Bonus'), month: parseInt(val('quarter3Month'), 10) || 9 },
+    { amount: optionalNumber('quarter4Bonus'), month: parseInt(val('quarter4Month'), 10) || 12 }
+  ];
+
+  return {
+    monthlySalary: requiredNumber('monthlySalary'), annualBonus: optionalNumber('annualBonus'), bonusMonth: parseInt(val('bonusMonth'), 10),
+    quarterBonuses: qBonuses,
+    // 基数允许为 0/留空（未参保时不需要基数），是否缴费由下方 enroll* 开关显式决定
+    socialBase: optionalNumber('socialBase'), syDeclaredBase: optionalNumber('syBase'), gsDeclaredBase: optionalNumber('gsBase'),
+    gjjUnitRate: num('gjjUnitRate'), gjjPersonRate: num('gjjPersonRate'), gjjBase: optionalNumber('gjjBase'),
+    // ===== 参保开关：当前方案与目标方案共用同一套 =====
+    enrollYL: document.getElementById('enrollYL').checked,
+    enrollYB: document.getElementById('enrollYB').checked,
+    enrollSY: document.getElementById('enrollSY').checked,
+    enrollGS: document.getElementById('enrollGS').checked,
+    enrollGJJ: document.getElementById('enrollGJJ').checked,
+    hukou: val('hukou'), 
+    monthlyRecurringDeduction: mRecurring, 
+    annualSettlementDeduction: mSettlement, 
+    // ===== 政策参数（全部 p_* 控件）=====
+    // 必须一并进入参数快照：calcScheme 只吃这份数据，目标方案才不会用到旧费率/旧上下限
+    basicDeduct: num('p_basicDeduct'),
+    ylMin: num('p_ylMin'), ylMax: num('p_ylMax'),
+    ybMin: num('p_ybMin'), ybMax: num('p_ybMax'),
+    syMin: num('p_syMin'), syMax: num('p_syMax'),
+    gsMin: num('p_gsMin'), gsMax: num('p_gsMax'),
+    gjjBaseMin: num('p_gjjBaseMin'), gjjBaseMax: num('p_gjjBaseMax'),
+    ylUnitSz: num('p_ylUnitSz'), ylUnitNon: num('p_ylUnitNon'), ylPerson: num('p_ylPerson'),
+    ybUnit: num('p_ybUnit'), ybPerson: num('p_ybPerson'), birthUnit: num('p_birthUnit'),
+    syUnit: num('p_syUnit'), syPerson: num('p_syPerson'), gsRate: num('p_gsRate'),
+    ...overrides
+  };
+}
+
+function getRateClass(rate) {
+  if (rate <= 3) return 'rate-3';
+  if (rate <= 10) return 'rate-10';
+  return 'rate-20';
+}
+
+function buildMonthlyTable(r) {
+  let html = `<table class="detail-table"><thead><tr>
+    <th>月份</th><th>固定月薪</th><th>季度奖金</th><th>并入综合所得的年终奖</th><th>综合所得收入合计</th>
+    <th>单独计税年终奖</th><th>当月收入减除后金额（仅供参考）</th><th>累计应税所得</th><th>综合所得预扣税</th><th>年终奖单独计税</th><th>当月税额合计</th><th>税率</th>
+  </tr></thead><tbody>`;
+  
+  r.monthlyDetails.forEach(d => {
+    const rateClass = getRateClass(d.rate);
+    html += `<tr>
+      <td>${d.month}月</td>
+      <td>${fmt(d.baseSalary)}</td>
+      <td style="color:#059669;">${d.quarterBonus > 0 ? fmt(d.quarterBonus) : '-'}</td>
+      <td style="color:#2563eb;">${d.mergedAnnualBonus > 0 ? fmt(d.mergedAnnualBonus) : '-'}</td>
+      <td>${fmt(d.comprehensiveIncome)}</td>
+      <td style="color:#ea580c;">${d.separateAnnualBonus > 0 ? fmt(d.separateAnnualBonus) : '-'}</td>
+      <td>${fmt(d.taxable)}</td>
+      <td>${fmt(d.accumTaxable)}</td>
+      <td style="color:#ef4444;">${fmt(d.tax)}</td>
+      <td style="color:#ea580c;">${d.bonusTax > 0 ? fmt(d.bonusTax) : '-'}</td>
+      <td style="font-weight:600;">${fmt(d.totalTax)}</td>
+      <td><span class="rate-label ${rateClass}">${d.rate}%</span></td>
+    </tr>`;
+  });
+  
+  // 年度对账行
+  const preTaxTotal = r.monthlyDetails.reduce((sum, d) => sum + d.tax, 0);
+  const bonusTaxTotal = r.monthlyDetails.reduce((sum, d) => sum + d.bonusTax, 0);
+  
+  html += `</tbody></table>
+  <div style="margin-top:12px; padding-top:12px; border-top:1px dashed #cbd5e1; font-size:12px; line-height:1.8;">
+    <div style="display:flex; justify-content:space-between;"><span>全年工资薪金预扣税：</span><span>${fmt(preTaxTotal)}</span></div>
+    ${bonusTaxTotal > 0 ? `<div style="display:flex; justify-content:space-between;"><span>全年一次性奖金单独计税税额：</span><span>${fmt(bonusTaxTotal)}</span></div>` : ''}
+    <div style="display:flex; justify-content:space-between;">
+      <span>年度汇算调整（${r.settlementAdjustment >= 0 ? '预计补税' : '预计退税'}）：</span>
+      <span>${fmt(Math.abs(r.settlementAdjustment))}</span>
+    </div>
+    <div style="display:flex; justify-content:space-between; font-weight:600; color:#2563eb; margin-top:4px;">
+      <span>全年最终个税：</span><span>${fmt(r.bestTax)}</span>
+    </div>
+  </div>
+  <div style="margin-top:6px; font-size:11px; color:#64748b; line-height:1.6;">
+    说明：“当月收入减除后金额（仅供参考）”= 当月综合所得收入 − 当月个人社保公积金 − 当月基本减除费用 − 当月专项附加扣除，仅用于单月直观查看，并非正式计税基数；实际预扣税按累计预扣法计算，请以“累计应税所得”列为准。
+  </div>`;
+  return html;
+}
+
+function buildContributionBreakdownTable(r) {
+  const { actualBases, rates, enrollment } = r;
+  let html = `<table class="detail-table"><thead><tr>
+    <th>项目</th>
+    <th>缴纳状态</th>
+    <th>申报/估算基数</th>
+    <th>实际计算基数</th>
+    <th>个人比例</th>
+    <th>个人月缴</th>
+    <th>个人年缴</th>
+    <th>单位比例</th>
+    <th>单位月缴</th>
+    <th>单位年缴</th>
+  </tr></thead><tbody>`;
+
+  const rows = [
+    { name: '养老保险', enroll: enrollment.yl, baseDec: actualBases.ylBaseDec, baseAct: actualBases.ylBase, pRate: rates.ylPersonRate, pAmt: r.personYL, uRate: rates.ylUnitRate, uAmt: r.unitYL },
+    { name: '医疗保险', enroll: enrollment.yb, baseDec: actualBases.ylBaseDec, baseAct: actualBases.ybBase, pRate: rates.ybPersonRate, pAmt: r.personYB, uRate: rates.ybUnitRate, uAmt: r.unitYB },
+    { name: '生育保险', enroll: enrollment.yb, baseDec: actualBases.ylBaseDec, baseAct: actualBases.ybBase, pRate: 0, pAmt: 0, uRate: rates.birthUnitRate, uAmt: r.unitBirth },
+    { name: '失业保险', enroll: enrollment.sy, baseDec: actualBases.syBaseDec, baseAct: actualBases.syBase, pRate: rates.syPersonRate, pAmt: r.personSY, uRate: rates.syUnitRate, uAmt: r.unitSY },
+    { name: '工伤保险', enroll: enrollment.gs, baseDec: actualBases.gsBaseDec, baseAct: actualBases.gsBase, pRate: 0, pAmt: 0, uRate: rates.gsRate, uAmt: r.unitGS },
+    { name: '住房公积金', enroll: enrollment.gjj, baseDec: actualBases.gjjBaseDec, baseAct: actualBases.gjjBase, pRate: rates.gjjPersonRate, pAmt: r.personGJJ, uRate: rates.gjjUnitRate, uAmt: r.unitGJJ }
+  ];
+
+  let totalPMonth = 0, totalUMonth = 0;
+
+  rows.forEach(row => {
+    totalPMonth += row.pAmt;
+    totalUMonth += row.uAmt;
+    html += `<tr>
+      <td>${row.name}</td>
+      <td style="color:${row.enroll ? '#166534' : '#94a3b8'}; font-weight:${row.enroll ? '400' : '600'};">${row.enroll ? '正常缴纳' : '不缴纳'}</td>
+      <td>${fmt(row.baseDec)}</td>
+      <td>${fmt(row.baseAct)}</td>
+      <td>${row.pRate > 0 ? row.pRate + '%' : '0%'}</td>
+      <td>${fmt(row.pAmt)}</td>
+      <td>${fmt(roundMoney(row.pAmt * 12))}</td>
+      <td>${row.uRate > 0 ? row.uRate + '%' : '0%'}</td>
+      <td>${fmt(row.uAmt)}</td>
+      <td>${fmt(roundMoney(row.uAmt * 12))}</td>
+    </tr>`;
+  });
+
+  html += `<tr style="font-weight:600; background:#f0f4f8;">
+    <td>合计</td><td>-</td><td>-</td><td>-</td><td>-</td>
+    <td>${fmt(totalPMonth)}</td><td>${fmt(roundMoney(totalPMonth * 12))}</td><td>-</td>
+    <td>${fmt(totalUMonth)}</td><td>${fmt(roundMoney(totalUMonth * 12))}</td>
+  </tr>`;
+
+  html += `</tbody></table>
+  <div style="font-size:11px; color:#64748b; margin-top:8px;">全年金额按当前基数和费率连续12个月不变估算；如年度内基数或费率调整，实际缴费可能不同。标注“不缴纳”的项目实际基数按 0 计，不套用最低缴费基数。</div>`;
+  return html;
+}
+
+function renderTab1() {
+  clearError();
+  if (!validateCurrentParams()) return;
+
+  const p = collectParams();
+  const actualR = calcScheme(p);
+
+  let qbRows = '';
+  p.quarterBonuses.forEach((q, i) => {
+    if (q.amount > 0) qbRows += `<tr><td>第${i+1}季度奖金（${q.month}月发放）</td><td class="num">${fmt(q.amount)}</td></tr>`;
+  });
+
+  let html = `
+  <table class="result-table">
+    <tr><th>项目</th><th class="num-col">金额（元）</th></tr>
+    <tr><td>常规月薪</td><td class="num">${fmt(p.monthlySalary)}</td></tr>
+    <tr><td>常规工资年收入</td><td class="num">${fmt(actualR.annualSalary)}</td></tr>
+    ${qbRows}
+    <tr><td>季度奖金全年合计</td><td class="num">${fmt(actualR.annualQuarterBonus)}</td></tr>
+    <tr><td>年终奖（${p.bonusMonth}月发放）</td><td class="num">${fmt(p.annualBonus)}</td></tr>
+    <tr class="total"><td>税前年收入合计</td><td class="num">${fmt(actualR.totalGross)}</td></tr>
+  </table>
+  
+  <div class="detail-toggle" onclick="togglePanel('m1_cont_detail')" style="border-top:none; text-align:left; padding-left:0;">▶ 查看缴费明细</div>
+  <div id="m1_cont_detail" class="detail-panel" style="margin-bottom:12px;">${buildContributionBreakdownTable(actualR)}</div>
+
+  <table class="result-table">
+    <tr><td>个人社保公积金扣除</td><td class="num">${fmt(actualR.annualPersonDeduct)}</td></tr>
+    <tr><td colspan="2" style="height:6px;"></td></tr>
+    <tr><td style="font-size:12px; color:#666;">
+      实际基数参考：<br>
+      养老(${fmt(actualR.actualBases.ylBase)}) / 医保(${fmt(actualR.actualBases.ybBase)}) / 失业(${fmt(actualR.actualBases.syBase)}) / 工伤(${fmt(actualR.actualBases.gsBase)}) / 公积金(${fmt(actualR.actualBases.gjjBase)})
+    </td><td></td></tr>
+    
+    <tr class="total"><td>${actualR.annualBonus > 0 ? `全年个税（最优：年终奖${actualR.bestMethod}）` : '全年个税（无年终奖）'}</td><td class="num highlight">${fmt(actualR.bestTax)}</td></tr>
+    <tr class="total"><td>全年到手现金</td><td class="num highlight">${fmt(actualR.netCash)}</td></tr>
+    
+    <tr><td colspan="2" style="height:12px;"></td></tr>
+    <tr><th colspan="2">公积金账户积累</th></tr>
+    <tr><td>个人年缴 / 单位年缴</td><td class="num">${fmt(actualR.annualGJJPerson)} / ${fmt(actualR.annualGJJUnit)}</td></tr>
+    <tr><td>合计</td><td class="num highlight">${fmt(actualR.annualGJJTotal)}</td></tr>
+
+    <tr><td colspan="2" style="height:12px;"></td></tr>
+    <tr><th colspan="2">企业成本参考</th></tr>
+    <tr><td>单位社保公积金月成本</td><td class="num">${fmt(actualR.unitMonthlyCost)}</td></tr>
+    <tr><td>企业年度总成本</td><td class="num">${fmt(actualR.totalEmployerCost)}</td></tr>
+  </table>
+  <div class="detail-toggle" onclick="togglePanel('m1Detail')">▶ 查看当前月度扣税明细</div>
+  <div id="m1Detail" class="detail-panel">${buildMonthlyTable(actualR)}</div>
+  `;
+
+  document.getElementById('tab1Content').innerHTML = html;
+  document.getElementById('exportRow').style.display = 'flex';
+}
+
+function renderTab2() {
+  clearError();
+  const buildRes = buildTargetParams();
+  if (!buildRes.ok) {
+    if (buildRes.message === '输入有误，请检查红框标出的输入项。') {
+      return false;
+    }
+    return showError(buildRes.message);
+  }
+
+  const { params: targetParams, targetGross, targetMonthlySalary, quarterBonusTotal, declaredBases } = buildRes;
+  const targetResult = calcScheme(targetParams);
+  
+  if (Math.abs(targetResult.totalGross - targetGross) > 0.01) {
+    return showError(`内部计算异常：目标年包反推后的总收入(${fmt(targetResult.totalGross)})与输入的年包(${fmt(targetGross)})不一致。`);
+  }
+
+  // 保存最新计算的参数快照
+  window.lastValidTargetCalculation = {
+    paramsSnapshot: JSON.stringify(targetParams),
+    result: targetResult,
+    targetGross,
+    targetMonthlySalary,
+    baseMode: val('targetBaseMode')
+  };
+
+  const currentResult = calcScheme(collectParams());
+
+  let qbHtml = '';
+  targetParams.quarterBonuses.forEach((q, i) => {
+    if (q.amount > 0) {
+      qbHtml += `<tr><td>第${i+1}季度奖金（${q.month}月发放）</td><td class="num">${fmt(q.amount)}</td></tr>`;
+    }
+  });
+
+  const diffGross = targetResult.totalGross - currentResult.totalGross;
+  const diffTax = targetResult.bestTax - currentResult.bestTax;
+  const diffDeduct = targetResult.annualPersonDeduct - currentResult.annualPersonDeduct;
+  const diffCash = targetResult.netCash - currentResult.netCash;
+  const diffGJJ = targetResult.annualGJJTotal - currentResult.annualGJJTotal;
+  const diffCost = targetResult.totalEmployerCost - currentResult.totalEmployerCost;
+
+  const fmtDiff = (val, type) => {
+    if (Math.abs(val) < 0.01) return '0.00';
+    let color = '#64748b'; 
+    if (type === 'good') color = val > 0 ? '#059669' : '#dc2626';
+    if (type === 'bad') color = val > 0 ? '#ea580c' : '#059669';
+    
+    const sign = val > 0 ? '+' : '-';
+    return `<span style="color:${color};">${sign}${fmt(Math.abs(val))}</span>`;
+  };
+
+  let html = `
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:14px; margin-bottom:20px;">
+    <div class="scheme-card" style="border-left:4px solid #3b82f6;">
+      <div style="font-size:12px; color:#64748b;">目标税前年收入</div>
+      <div style="font-size:24px; font-weight:600; color:#1a1a2e;">${fmt(targetGross)}</div>
+    </div>
+    <div class="scheme-card" style="border-left:4px solid #059669;">
+      <div style="font-size:12px; color:#64748b;">全年到手现金</div>
+      <div style="font-size:24px; font-weight:600; color:#059669;">${fmt(targetResult.netCash)}</div>
+    </div>
+    <div class="scheme-card" style="border-left:4px solid #ea580c;">
+      <div style="font-size:12px; color:#64748b;">全年个税</div>
+      <div style="font-size:24px; font-weight:600; color:#ea580c;">${fmt(targetResult.bestTax)}</div>
+    </div>
+    <div class="scheme-card" style="border-left:4px solid #7c3aed;">
+      <div style="font-size:12px; color:#64748b;">企业年度总成本</div>
+      <div style="font-size:24px; font-weight:600; color:#7c3aed;">${fmt(targetResult.totalEmployerCost)}</div>
+    </div>
+  </div>
+
+  <table class="result-table">
+    <tr><th>项目</th><th class="num-col">数值/金额（元）</th></tr>
+    <tr><td>常规月薪（界面显示）</td><td class="num">${fmt(targetMonthlySalary)}</td></tr>
+    <tr><td>常规工资年收入（内部高精度推算）</td><td class="num">${fmt(targetResult.annualSalary)}</td></tr>
+    ${qbHtml}
+    ${quarterBonusTotal > 0 ? `<tr><td>季度奖金全年合计</td><td class="num">${fmt(quarterBonusTotal)}</td></tr>` : ''}
+    <tr><td>年终奖（${targetParams.bonusMonth}月发放）</td><td class="num">${fmt(targetParams.annualBonus)}</td></tr>
+    <tr class="total"><td>税前年收入合计</td><td class="num">${fmt(targetResult.totalGross)}</td></tr>
+  </table>
+    
+  <div class="detail-toggle" onclick="togglePanel('m2_cont_detail')" style="border-top:none; text-align:left; padding-left:0;">▶ 查看缴费明细</div>
+  <div id="m2_cont_detail" class="detail-panel" style="margin-bottom:12px;">${buildContributionBreakdownTable(targetResult)}</div>
+
+  <table class="result-table">
+    <tr><td>个人社保公积金年缴合计</td><td class="num">${fmt(targetResult.annualPersonDeduct)}</td></tr>
+    
+    <tr><td colspan="2" style="height:10px;"></td></tr>
+    <tr><th>基数参数（来源：${val('targetBaseMode') === 'current' ? '沿用当前' : val('targetBaseMode') === 'salary' ? '按目标月薪估算' : '手动填写'}）</th><th class="num-col">申报/实际</th></tr>
+    <tr><td>养老缴费基数</td><td class="num">${fmt(declaredBases.socialBase)} / <span style="font-weight:600">${fmt(targetResult.actualBases.ylBase)}</span></td></tr>
+    <tr><td>医保缴费基数</td><td class="num">${fmt(declaredBases.socialBase)} / <span style="font-weight:600">${fmt(targetResult.actualBases.ybBase)}</span></td></tr>
+    <tr><td>失业缴费基数</td><td class="num">${fmt(declaredBases.syBase)} / <span style="font-weight:600">${fmt(targetResult.actualBases.syBase)}</span></td></tr>
+    <tr><td>工伤缴费基数</td><td class="num">${fmt(declaredBases.gsBase)} / <span style="font-weight:600">${fmt(targetResult.actualBases.gsBase)}</span></td></tr>
+    <tr><td>公积金缴存基数</td><td class="num">${fmt(declaredBases.gjjBase)} / <span style="font-weight:600">${fmt(targetResult.actualBases.gjjBase)}</span></td></tr>
+
+    <tr><td colspan="2" style="height:10px;"></td></tr>
+    <tr><td>月度专项附加扣除</td><td class="num">${fmt(targetParams.monthlyRecurringDeduction)} /月</td></tr>
+    <tr><td>年度汇算专项扣除</td><td class="num">${fmt(targetParams.annualSettlementDeduction)} /年</td></tr>
+
+    <tr><td colspan="2" style="height:10px;"></td></tr>
+    <tr><td>年终奖计税方式</td><td class="num highlight">${targetResult.bestMethod}</td></tr>
+    <tr class="total"><td>全年最终个税</td><td class="num highlight">${fmt(targetResult.bestTax)}</td></tr>
+    <tr class="total"><td>全年到手现金</td><td class="num highlight">${fmt(targetResult.netCash)}</td></tr>
+
+    <tr><td colspan="2" style="height:10px;"></td></tr>
+    <tr><td>公积金账户全年合计增加</td><td class="num highlight">${fmt(targetResult.annualGJJTotal)}</td></tr>
+
+    <tr><td colspan="2" style="height:10px;"></td></tr>
+    <tr><td>企业年度总成本</td><td class="num">${fmt(targetResult.totalEmployerCost)}</td></tr>
+  </table>
+  <div class="detail-toggle" onclick="togglePanel('m2Detail')">▶ 查看目标月度扣税明细</div>
+  <div id="m2Detail" class="detail-panel">${buildMonthlyTable(targetResult)}</div>
+  `;
+
+  html += `<div style="margin-top:30px;">
+    <h3 style="font-size:16px; margin-bottom:12px; color:#1a1a2e;">📊 当前方案 vs 目标方案</h3>
+    <table class="result-table">
+      <tr><th>指标</th><th class="num-col">当前方案</th><th class="num-col">目标方案</th><th class="num-col">变化</th></tr>
+      <tr><td>税前年收入</td><td class="num">${fmt(currentResult.totalGross)}</td><td class="num">${fmt(targetResult.totalGross)}</td><td class="num">${fmtDiff(diffGross, 'good')}</td></tr>
+      <tr><td>全年个税</td><td class="num">${fmt(currentResult.bestTax)}</td><td class="num">${fmt(targetResult.bestTax)}</td><td class="num">${fmtDiff(diffTax, 'bad')}</td></tr>
+      <tr><td>个人社保公积金年缴</td><td class="num">${fmt(currentResult.annualPersonDeduct)}</td><td class="num">${fmt(targetResult.annualPersonDeduct)}</td><td class="num">${fmtDiff(diffDeduct, 'neutral')}</td></tr>
+      <tr><td>全年到手现金</td><td class="num">${fmt(currentResult.netCash)}</td><td class="num">${fmt(targetResult.netCash)}</td><td class="num">${fmtDiff(diffCash, 'good')}</td></tr>
+      <tr><td>公积金账户全年积累</td><td class="num">${fmt(currentResult.annualGJJTotal)}</td><td class="num">${fmt(targetResult.annualGJJTotal)}</td><td class="num">${fmtDiff(diffGJJ, 'good')}</td></tr>
+      <tr><td>企业年度总成本</td><td class="num">${fmt(currentResult.totalEmployerCost)}</td><td class="num">${fmt(targetResult.totalEmployerCost)}</td><td class="num">${fmtDiff(diffCost, 'bad')}</td></tr>
+    </table>
+    <div style="margin-top:14px; font-size:13px; background:#eff6ff; padding:10px; border-radius:6px; color:#1e3a8a; line-height:1.8;">
+      与当前方案相比，目标方案税前年收入${diffGross>=0?'增加':'减少'} ${fmt(Math.abs(diffGross))} 元，预计全年到手${diffCash>=0?'增加':'减少'} ${fmt(Math.abs(diffCash))} 元，全年个税${diffTax>=0?'增加':'减少'} ${fmt(Math.abs(diffTax))} 元，企业年度总成本${diffCost>=0?'增加':'减少'} ${fmt(Math.abs(diffCost))} 元。
+    </div>
+  </div>`;
+
+  document.getElementById('tab2Content').innerHTML = html;
+  document.getElementById('exportRow').style.display = 'flex';
+}
+
+// 打印/导出 PDF：只输出已生成内容的区块，避免打印出空白的“目标年包模拟”标题
+function preparePrintLayout() {
+  const t1 = document.getElementById('tab1Content');
+  const t2 = document.getElementById('tab2Content');
+  document.getElementById('tab1').classList.toggle('print-empty', !t1 || !t1.innerHTML.trim());
+  document.getElementById('tab2').classList.toggle('print-empty', !t2 || !t2.innerHTML.trim());
+}
+
+function printReport() {
+  preparePrintLayout();
+  window.print();
+}
+
+// 直接按 Ctrl+P 时同样生效
+if (window.addEventListener) window.addEventListener('beforeprint', preparePrintLayout);
+
+function exportCSV() {
+  clearError();
+  if (!validateCurrentParams()) return;
+
+  const p = collectParams();
+  const r = calcScheme(p);
+  
+  const rows = [
+    [`深圳薪酬规划计算结果 ${APP_VERSION}`], ['生成时间', new Date().toLocaleString('zh-CN')], [],
+    ['当前方案分析'],
+    ['缴纳项目', [
+      r.enrollment.yl ? '养老' : '', r.enrollment.yb ? '医疗/生育' : '',
+      r.enrollment.sy ? '失业' : '', r.enrollment.gs ? '工伤' : '', r.enrollment.gjj ? '公积金' : ''
+    ].filter(Boolean).join('、') || '无'],
+    ['常规月薪', p.monthlySalary], ['年终奖', p.annualBonus], ['税前年收入', r.totalGross],
+    ['个人社保公积金年扣除', r.annualPersonDeduct], ['年终奖计税方式', r.bestMethod],
+    ['全年个税', r.bestTax], ['全年到手现金', r.netCash],
+    ['公积金账户积累', r.annualGJJTotal],
+    ['单位社保公积金月成本', r.unitMonthlyCost],
+    ['企业年度总成本', r.totalEmployerCost]
+  ];
+
+  const st = on => (on ? '正常缴纳' : '不缴纳');
+
+  p.quarterBonuses.forEach((q, i) => { if (q.amount > 0) rows.push([`当前第${i+1}季度奖金（${q.month}月发放）`, q.amount]); });
+  rows.push(['当前季度奖金全年合计', r.annualQuarterBonus]);
+
+  rows.push([], ['当前缴费明细'],
+    ['项目', '缴纳状态', '申报基数', '实际基数', '个人比例', '个人月缴', '个人年缴', '单位比例', '单位月缴', '单位年缴'],
+    ['养老保险', st(r.enrollment.yl), r.actualBases.ylBaseDec, r.actualBases.ylBase, r.rates.ylPersonRate+'%', r.personYL, roundMoney(r.personYL*12), r.rates.ylUnitRate+'%', r.unitYL, roundMoney(r.unitYL*12)],
+    ['医疗保险', st(r.enrollment.yb), r.actualBases.ylBaseDec, r.actualBases.ybBase, r.rates.ybPersonRate+'%', r.personYB, roundMoney(r.personYB*12), r.rates.ybUnitRate+'%', r.unitYB, roundMoney(r.unitYB*12)],
+    ['生育保险', st(r.enrollment.yb), r.actualBases.ylBaseDec, r.actualBases.ybBase, '0%', 0, 0, r.rates.birthUnitRate+'%', r.unitBirth, roundMoney(r.unitBirth*12)],
+    ['失业保险', st(r.enrollment.sy), r.actualBases.syBaseDec, r.actualBases.syBase, r.rates.syPersonRate+'%', r.personSY, roundMoney(r.personSY*12), r.rates.syUnitRate+'%', r.unitSY, roundMoney(r.unitSY*12)],
+    ['工伤保险', st(r.enrollment.gs), r.actualBases.gsBaseDec, r.actualBases.gsBase, '0%', 0, 0, r.rates.gsRate+'%', r.unitGS, roundMoney(r.unitGS*12)],
+    ['住房公积金', st(r.enrollment.gjj), r.actualBases.gjjBaseDec, r.actualBases.gjjBase, r.rates.gjjPersonRate+'%', r.personGJJ, roundMoney(r.personGJJ*12), r.rates.gjjUnitRate+'%', r.unitGJJ, roundMoney(r.unitGJJ*12)],
+    ['合计', '-', '-', '-', '-', r.personMonthlyDeduct, r.annualPersonDeduct, '-', r.unitMonthlyCost, roundMoney(r.unitMonthlyCost*12)]
+  );
+
+  const buildRes = buildTargetParams();
+  if (buildRes.ok) {
+    if (!window.lastValidTargetCalculation) {
+      return showError('目标结果已失效（目标输入或政策参数有变更），请重新点击“生成目标规划方案”，再导出 CSV，避免导出旧的目标结果。');
+    }
+    
+    // 全量字段比对（含全部政策参数：费率、基数上下限、公积金上下限、基本减除费用等）
+    const currentSnapshot = JSON.stringify(buildRes.params);
+    if (currentSnapshot !== window.lastValidTargetCalculation.paramsSnapshot) {
+      return showError('目标输入或政策参数已变化，请先重新生成目标方案后再导出，避免导出旧的目标结果。');
+    }
+
+    const tr = window.lastValidTargetCalculation.result;
+    rows.push([], ['目标年包模拟']);
+    rows.push(['目标税前年收入', window.lastValidTargetCalculation.targetGross]);
+    rows.push(['目标常规月薪', window.lastValidTargetCalculation.targetMonthlySalary]);
+    buildRes.params.quarterBonuses.forEach((q, i) => { if (q.amount > 0) rows.push([`目标第${i+1}季度奖金（${q.month}月发放）`, q.amount]); });
+    rows.push(['目标季度奖金全年合计', tr.annualQuarterBonus]);
+    rows.push(['目标年终奖', buildRes.params.annualBonus]);
+    rows.push(['目标年终奖发放月份', buildRes.params.bonusMonth]);
+    rows.push(['目标全年个税', tr.bestTax]);
+    rows.push(['目标最优计税方式', tr.bestMethod]);
+    rows.push(['目标全年到手现金', tr.netCash]);
+    rows.push(['目标个人社保公积金', tr.annualPersonDeduct]);
+    rows.push(['目标公积金账户年积累', tr.annualGJJTotal]);
+    rows.push(['目标单位社保公积金月成本', tr.unitMonthlyCost]);
+    rows.push(['目标企业年度总成本', tr.totalEmployerCost]);
+    
+    rows.push([], ['目标缴费明细'],
+      ['项目', '缴纳状态', '申报基数', '实际基数', '个人比例', '个人月缴', '个人年缴', '单位比例', '单位月缴', '单位年缴'],
+      ['养老保险', st(tr.enrollment.yl), tr.actualBases.ylBaseDec, tr.actualBases.ylBase, tr.rates.ylPersonRate+'%', tr.personYL, roundMoney(tr.personYL*12), tr.rates.ylUnitRate+'%', tr.unitYL, roundMoney(tr.unitYL*12)],
+      ['医疗保险', st(tr.enrollment.yb), tr.actualBases.ylBaseDec, tr.actualBases.ybBase, tr.rates.ybPersonRate+'%', tr.personYB, roundMoney(tr.personYB*12), tr.rates.ybUnitRate+'%', tr.unitYB, roundMoney(tr.unitYB*12)],
+      ['生育保险', st(tr.enrollment.yb), tr.actualBases.ylBaseDec, tr.actualBases.ybBase, '0%', 0, 0, tr.rates.birthUnitRate+'%', tr.unitBirth, roundMoney(tr.unitBirth*12)],
+      ['失业保险', st(tr.enrollment.sy), tr.actualBases.syBaseDec, tr.actualBases.syBase, tr.rates.syPersonRate+'%', tr.personSY, roundMoney(tr.personSY*12), tr.rates.syUnitRate+'%', tr.unitSY, roundMoney(tr.unitSY*12)],
+      ['工伤保险', st(tr.enrollment.gs), tr.actualBases.gsBaseDec, tr.actualBases.gsBase, '0%', 0, 0, tr.rates.gsRate+'%', tr.unitGS, roundMoney(tr.unitGS*12)],
+      ['住房公积金', st(tr.enrollment.gjj), tr.actualBases.gjjBaseDec, tr.actualBases.gjjBase, tr.rates.gjjPersonRate+'%', tr.personGJJ, roundMoney(tr.personGJJ*12), tr.rates.gjjUnitRate+'%', tr.unitGJJ, roundMoney(tr.unitGJJ*12)],
+      ['合计', '-', '-', '-', '-', tr.personMonthlyDeduct, tr.annualPersonDeduct, '-', tr.unitMonthlyCost, roundMoney(tr.unitMonthlyCost*12)]
+    );
+    
+    rows.push([], ['当前与目标差异']);
+    rows.push(['税前年收入差额', tr.totalGross - r.totalGross]);
+    rows.push(['全年个税差额', tr.bestTax - r.bestTax]);
+    rows.push(['全年到手现金差额', tr.netCash - r.netCash]);
+    rows.push(['企业年度总成本差额', tr.totalEmployerCost - r.totalEmployerCost]);
+  } else {
+    rows.push([], ['目标方案提示', `无法生成目标方案：${buildRes.message}`]);
+  }
+
+  // CSV 中所有数值统一保留两位小数，避免出现 403.67999999999995 这类浮点噪声
+  const csvCell = c => typeof c === 'number' ? `"${roundMoney(c)}"` : `"${c}"`;
+  const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `薪酬规划_${localDateStamp()}.csv`;
+  // 部分浏览器要求链接在文档中才能触发下载
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  // 延迟释放：立即 revoke 可能让部分浏览器（Safari/旧版 Edge/Firefox）拿不到数据
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+    if (link.parentNode) link.parentNode.removeChild(link);
+  }, 1000);
+}
+
+updateTargetDeductionHint();
+toggleTargetIncomeMode();
+</script>
+</body>
+</html>
