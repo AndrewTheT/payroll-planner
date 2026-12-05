@@ -4,6 +4,8 @@
 
 > 无需安装、无需联网、不上传任何数据。下载一个 `.html` 文件，双击用浏览器打开即可。
 
+**👉 在线即用（免下载）：<https://andrewthet.github.io/payroll-planner/>**
+
 ---
 
 ## 功能
@@ -20,8 +22,6 @@
 ## 截图
 
 ![当前方案](docs/screenshot-current.png)
-
-> 目标方案、CSV、打印效果截图待补（放到 `docs/` 目录后在下方补充引用即可）。
 
 ## 快速开始
 
