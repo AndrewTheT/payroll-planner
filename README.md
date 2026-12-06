@@ -4,7 +4,7 @@
 
 > 无需安装、无需联网、不上传任何数据。下载一个 `.html` 文件，双击用浏览器打开即可。
 
-**👉 在线即用（免下载）：<https://andrewthet.github.io/payroll-planner/>**
+**👉 在线即用（免下载）：<https://andrewthet.github.io/shenzhen-payroll-planner/>**
 
 ---
 
@@ -30,7 +30,7 @@
 
 ## 快速开始
 
-1. 下载 [`index.html`](index.html)（或从 [Release](https://github.com/AndrewTheT/payroll-planner/releases/latest) 下载 `payroll-planner-V1.9.4.html`）
+1. 下载 [`index.html`](index.html)（或从 [Release](https://github.com/AndrewTheT/shenzhen-payroll-planner/releases/latest) 下载 `payroll-planner-V1.9.4.html`）
 2. 用 Chrome / Edge 双击打开（手机浏览器也能看，但表格较宽，**建议电脑端使用**）
 3. 填写「当前方案基本信息」→ 点「分析当前方案」
 4. 切到「目标年包模拟」→ 选择申报基数来源 → 点「生成目标规划方案」
