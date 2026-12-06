@@ -1,4 +1,4 @@
-# 深圳薪酬规划计算器 V1.9.1
+# 深圳薪酬规划计算器 V1.9.4
 
 一个**单文件、纯本地**的 HTML 工具：测算深圳社保公积金与个税，对比「当前方案」和「目标年包」，并支持**按目标税前年收入反推月薪**。
 
@@ -30,7 +30,7 @@
 
 ## 快速开始
 
-1. 下载 [`index.html`](index.html)（或从 [Release](https://github.com/AndrewTheT/payroll-planner/releases/latest) 下载 `payroll-planner-V1.9.1.html`）
+1. 下载 [`index.html`](index.html)（或从 [Release](https://github.com/AndrewTheT/payroll-planner/releases/latest) 下载 `payroll-planner-V1.9.4.html`）
 2. 用 Chrome / Edge 双击打开（手机浏览器也能看，但表格较宽，**建议电脑端使用**）
 3. 填写「当前方案基本信息」→ 点「分析当前方案」
 4. 切到「目标年包模拟」→ 选择申报基数来源 → 点「生成目标规划方案」
@@ -70,7 +70,7 @@
 
 ## 版本
 
-当前版本 **V1.9.1**，见 [CHANGELOG](CHANGELOG.md)。
+当前版本 **V1.9.4**，见 [CHANGELOG](CHANGELOG.md)。
 
 ## 免责声明
 
