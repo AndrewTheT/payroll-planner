@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  深圳薪酬规划计算器 V1.9
+  深圳薪酬规划计算器 V1.9.1
   Copyright (C) 2026 Andrew (GitHub: @AndrewTheT, 小红书: @LongView)
   SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -19,7 +19,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>深圳薪酬规划计算器 V1.9</title>
+<title>深圳薪酬规划计算器 V1.9.1</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f7fa; color: #1a1a2e; padding: 20px; line-height: 1.6; }
@@ -125,7 +125,7 @@
 <body>
 <div class="container">
 
-<h1>深圳薪酬规划计算器 V1.9</h1>
+<h1>深圳薪酬规划计算器 V1.9.1</h1>
 <p class="subtitle">合规框架内规划 · 员工到手最大化 · 参数截至 2026 年 12 月</p>
 
 <div id="errorBox" class="error-box"></div>
@@ -425,7 +425,7 @@
 <script>
 window.lastValidTargetCalculation = null;
 
-const APP_VERSION = 'V1.9';
+const APP_VERSION = 'V1.9.1';
 
 // 勾选缴纳但基数为 0 时的统一提示
 const ENROLL_BASE_MSG = '已选择缴纳，申报基数必须大于0；如不缴纳，请关闭对应项目的缴纳开关。';
@@ -971,6 +971,15 @@ function getAnnualBracketRate(taxable) {
   return 45;
 }
 
+// 返回适用税率与速算扣除数，用于在结果页展示计税过程
+function getAnnualBracketDetail(taxable) {
+  if (taxable <= 0) return { rate: 0, deduct: 0 };
+  for (const b of annualTaxBrackets) {
+    if (taxable <= b.limit) return { rate: b.rate * 100, deduct: b.deduct };
+  }
+  return { rate: 45, deduct: 181920 };
+}
+
 function calcBonusTaxSeparate(bonus) {
   if (bonus <= 0) return 0;
   const monthly = bonus / 12;
@@ -1306,6 +1315,13 @@ function renderTab1() {
   const p = collectParams();
   const actualR = calcScheme(p);
 
+  // 计税过程展示所需
+  const basicAnnual = p.basicDeduct * 12;
+  const specialAnnual = p.monthlyRecurringDeduction * 12 + p.annualSettlementDeduction;
+  const bonusMerged = actualR.bestMethod === '并入综合所得' && p.annualBonus > 0;
+  const bracketBase = actualR.taxableWithoutAnnualBonus + (bonusMerged ? p.annualBonus : 0);
+  const bracket = getAnnualBracketDetail(bracketBase);
+
   let qbRows = '';
   p.quarterBonuses.forEach((q, i) => {
     if (q.amount > 0) qbRows += `<tr><td>第${i+1}季度奖金（${q.month}月发放）</td><td class="num">${fmt(q.amount)}</td></tr>`;
@@ -1326,15 +1342,23 @@ function renderTab1() {
   <div id="m1_cont_detail" class="detail-panel" style="margin-bottom:12px;">${buildContributionBreakdownTable(actualR)}</div>
 
   <table class="result-table">
-    <tr><td>个人社保公积金扣除</td><td class="num">${fmt(actualR.annualPersonDeduct)}</td></tr>
+    <tr><th colspan="2">计税过程（全年）</th></tr>
+    <tr><td>税前年收入</td><td class="num">${fmt(actualR.totalGross)}</td></tr>
+    <tr><td>减：基本减除费用（5,000 × 12）</td><td class="num">-${fmt(basicAnnual)}</td></tr>
+    <tr><td>减：个人社保公积金</td><td class="num">-${fmt(actualR.annualPersonDeduct)}</td></tr>
+    <tr><td>减：专项附加扣除</td><td class="num">-${fmt(specialAnnual)}</td></tr>
+    ${bonusMerged ? `<tr><td>加：年终奖并入综合所得</td><td class="num">+${fmt(p.annualBonus)}</td></tr>` : ''}
+    <tr class="total"><td>应纳税所得额</td><td class="num">${fmt(bracketBase)}</td></tr>
+    <tr><td style="font-size:12px; color:#666;">适用税率 / 速算扣除数</td><td class="num">${bracket.rate}% / ${fmt(bracket.deduct)}</td></tr>
+    ${!bonusMerged && p.annualBonus > 0 ? `<tr><td style="font-size:12px; color:#666;">其中：年终奖单独计税</td><td class="num">${fmt(actualR.taxA_bonus)}</td></tr>` : ''}
+    <tr class="total"><td>${actualR.annualBonus > 0 ? `全年个税（最优：年终奖${actualR.bestMethod}）` : '全年个税（无年终奖）'}</td><td class="num highlight">${fmt(actualR.bestTax)}</td></tr>
+    <tr class="total"><td>全年到手现金</td><td class="num highlight">${fmt(actualR.netCash)}</td></tr>
+
     <tr><td colspan="2" style="height:6px;"></td></tr>
     <tr><td style="font-size:12px; color:#666;">
       实际基数参考：<br>
       养老(${fmt(actualR.actualBases.ylBase)}) / 医保(${fmt(actualR.actualBases.ybBase)}) / 失业(${fmt(actualR.actualBases.syBase)}) / 工伤(${fmt(actualR.actualBases.gsBase)}) / 公积金(${fmt(actualR.actualBases.gjjBase)})
     </td><td></td></tr>
-    
-    <tr class="total"><td>${actualR.annualBonus > 0 ? `全年个税（最优：年终奖${actualR.bestMethod}）` : '全年个税（无年终奖）'}</td><td class="num highlight">${fmt(actualR.bestTax)}</td></tr>
-    <tr class="total"><td>全年到手现金</td><td class="num highlight">${fmt(actualR.netCash)}</td></tr>
     
     <tr><td colspan="2" style="height:12px;"></td></tr>
     <tr><th colspan="2">公积金账户积累</th></tr>
@@ -1381,6 +1405,13 @@ function renderTab2() {
   };
 
   const currentResult = calcScheme(collectParams());
+
+  // 目标方案计税过程展示
+  const tBasicAnnual = targetParams.basicDeduct * 12;
+  const tSpecialAnnual = targetParams.monthlyRecurringDeduction * 12 + targetParams.annualSettlementDeduction;
+  const tBonusMerged = targetResult.bestMethod === '并入综合所得' && targetParams.annualBonus > 0;
+  const tBracketBase = targetResult.taxableWithoutAnnualBonus + (tBonusMerged ? targetParams.annualBonus : 0);
+  const tBracket = getAnnualBracketDetail(tBracketBase);
 
   let qbHtml = '';
   targetParams.quarterBonuses.forEach((q, i) => {
@@ -1440,8 +1471,15 @@ function renderTab2() {
   <div id="m2_cont_detail" class="detail-panel" style="margin-bottom:12px;">${buildContributionBreakdownTable(targetResult)}</div>
 
   <table class="result-table">
-    <tr><td>个人社保公积金年缴合计</td><td class="num">${fmt(targetResult.annualPersonDeduct)}</td></tr>
-    
+    <tr><th colspan="2">计税过程（全年）</th></tr>
+    <tr><td>税前年收入</td><td class="num">${fmt(targetResult.totalGross)}</td></tr>
+    <tr><td>减：基本减除费用（5,000 × 12）</td><td class="num">-${fmt(tBasicAnnual)}</td></tr>
+    <tr><td>减：个人社保公积金</td><td class="num">-${fmt(targetResult.annualPersonDeduct)}</td></tr>
+    <tr><td>减：专项附加扣除</td><td class="num">-${fmt(tSpecialAnnual)}</td></tr>
+    ${tBonusMerged ? `<tr><td>加：年终奖并入综合所得</td><td class="num">+${fmt(targetParams.annualBonus)}</td></tr>` : ''}
+    <tr class="total"><td>应纳税所得额</td><td class="num">${fmt(tBracketBase)}</td></tr>
+    <tr><td style="font-size:12px; color:#666;">适用税率 / 速算扣除数</td><td class="num">${tBracket.rate}% / ${fmt(tBracket.deduct)}</td></tr>
+    ${!tBonusMerged && targetParams.annualBonus > 0 ? `<tr><td style="font-size:12px; color:#666;">其中：年终奖单独计税</td><td class="num">${fmt(targetResult.taxA_bonus)}</td></tr>` : ''}
     <tr><td colspan="2" style="height:10px;"></td></tr>
     <tr><th>基数参数（来源：${val('targetBaseMode') === 'current' ? '沿用当前' : val('targetBaseMode') === 'salary' ? '按目标月薪估算' : '手动填写'}）</th><th class="num-col">申报/实际</th></tr>
     <tr><td>养老缴费基数</td><td class="num">${fmt(declaredBases.socialBase)} / <span style="font-weight:600">${fmt(targetResult.actualBases.ylBase)}</span></td></tr>
@@ -1521,6 +1559,7 @@ function exportCSV() {
     ].filter(Boolean).join('、') || '无'],
     ['常规月薪', p.monthlySalary], ['年终奖', p.annualBonus], ['税前年收入', r.totalGross],
     ['个人社保公积金年扣除', r.annualPersonDeduct], ['年终奖计税方式', r.bestMethod],
+    ['应纳税所得额', r.taxableWithoutAnnualBonus],
     ['全年个税', r.bestTax], ['全年到手现金', r.netCash],
     ['公积金账户积累', r.annualGJJTotal],
     ['单位社保公积金月成本', r.unitMonthlyCost],
@@ -1563,6 +1602,7 @@ function exportCSV() {
     rows.push(['目标季度奖金全年合计', tr.annualQuarterBonus]);
     rows.push(['目标年终奖', buildRes.params.annualBonus]);
     rows.push(['目标年终奖发放月份', buildRes.params.bonusMonth]);
+    rows.push(['目标应纳税所得额', tr.taxableWithoutAnnualBonus]);
     rows.push(['目标全年个税', tr.bestTax]);
     rows.push(['目标最优计税方式', tr.bestMethod]);
     rows.push(['目标全年到手现金', tr.netCash]);
